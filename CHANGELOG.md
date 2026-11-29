@@ -5,16 +5,28 @@ All notable user-facing changes to Sahtain. Format follows [Keep a Changelog](ht
 ## Unreleased
 
 ### Changed
+- Platform admin dashboard: the Restaurants, Paying subscriptions (formerly Active subscriptions), Trials and Churn cards and the suspended restaurants row now open the matching list and are marked as clickable. The subscriptions list can filter by paying subscriptions and canceled in the last 30 days.
+- Dashboard: the Sales, Orders, Unpaid and Cancelled cards now open the matching orders of the selected day. Cards you can click have a tinted background, a brand-colour border and an arrow.
+- Orders: new status filter “Counted in sales” (all orders except drafts, cancelled and refunded) and “Unpaid”, which also shows the amount still due.
+- The landing page footer no longer repeats the "Start your free trial" button; it stays in the top bar.
+- Orders (dashboard and POS), Menu → Products and the platform admin Users and Audit log lists now use page numbers (1, 2, 3 …) instead of "Load more", show 10 rows per page, and show the total count. Settings → Staff, Devices, Menu → Modifier groups and the admin Subscriptions list now have page numbers too.
 - Plans now list every service on the landing page, in Billing and in the docs; services that are not available yet (multiple branches, advanced reports and export, custom roles, ordering from the table QR, API access, device limit) carry a "Soon" badge.
+- The thank-you page on the landing site has a new look: your request shows as a kitchen ticket with the next three steps, beside a photo of the pass.
+- The FAQ page has a new look (every question is a kitchen ticket on a dark rail, next to a photo) and now answers 15 questions about pricing, the trial, the menu, the kitchen, staff, receipts and data.
 
 ### Fixed
 - Changes now show up instantly on screens that are already open, without reloading: staff, devices, tables, restaurant and branch settings, and plan changes. Screens no longer refresh on a timer.
 - When a platform admin suspends a restaurant, its logged-in users are signed out right away, and a plan change takes effect at once instead of after up to 30 seconds.
+- Dashboard: going back from the order list keeps the day you had selected.
+- Dashboard: clicking a row under recent orders now opens that order.
+- Platform admin and POS Orders, Bills and Tables: pages taller than the screen can be scrolled again, so the bottom rows and the page numbers are reachable.
 - Settings → Menu look: the page no longer shows a second scrollbar.
 - Settings → Menu look: the live preview now stays fully visible while you scroll through the options, and scrolls on its own if it is taller than the screen.
 - Landing page: the tablet photo in the "smoother shift" section is no longer cropped so tightly, so the whole POS screen shows.
 
 ### Added
+- Admin: the restaurant page now shows everything about a restaurant in tabs: orders and sales, branches and POS devices, team, plan limits and admin history.
+- Admin: filter the Users list by role, restaurant and branch, and see each person's branches in the table.
 - Menu look is part of the Menu plan and above: Free restaurants keep the default look. Owners can set a brand colour; Sahtain picks readable text and adjusts colours that are too close to the background. Downgrading keeps your saved look and brings it back when you upgrade.
 - Settings → Menu look: owners choose the colour style, dish layout, banner headline (English and Arabic), a cover photo shown in an arch next to the banner, an optional category ticker, a closing line in the footer and the search box of the public QR menu, with a live preview. Saving updates the menu for guests within minutes.
 - Restaurant and branch settings now warn before you leave the page with unsaved changes, so edits are no longer lost by accident.

@@ -16,7 +16,14 @@ import {
   type DataTableColumn,
 } from '@app/ui';
 
-import { ALL, TRIAL_ENDING, useSubscriptionsPage } from './use-subscriptions-page.js';
+import { AdminPagination } from '../../lib/AdminPagination.js';
+import {
+  ALL,
+  CHURNED,
+  LIVE,
+  TRIAL_ENDING,
+  useSubscriptionsPage,
+} from './use-subscriptions-page.js';
 
 const STATUSES: AdminSubscriptionStatus[] = ['trialing', 'active', 'past_due', 'canceled'];
 
@@ -89,6 +96,8 @@ export default function SubscriptionsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>{t('subscriptions.allStatuses')}</SelectItem>
+              <SelectItem value={LIVE}>{t('subscriptions.live')}</SelectItem>
+              <SelectItem value={CHURNED}>{t('subscriptions.churned')}</SelectItem>
               <SelectItem value={TRIAL_ENDING}>{t('subscriptions.trialEnding')}</SelectItem>
               {STATUSES.map((s) => (
                 <SelectItem key={s} value={s}>
@@ -140,6 +149,12 @@ export default function SubscriptionsPage() {
           />
         }
         labels={{ actions: t('common.actions'), sortBy: t('common.sortBy') }}
+      />
+      <AdminPagination
+        page={vm.page}
+        pageSize={vm.pageSize}
+        total={vm.total}
+        onPageChange={vm.onPageChange}
       />
     </div>
   );
