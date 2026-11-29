@@ -15,6 +15,9 @@ import { useListSubscriptionsQuery } from './subscriptions.api.js';
 export const ALL = 'all';
 /** Pseudo status filter: trials that end within a week. */
 export const TRIAL_ENDING = 'trial_ending';
+/** Pseudo status filters matching the overview's "Paying subscriptions" and "Churn" cards. */
+export const LIVE = 'live';
+export const CHURNED = 'churned';
 
 /** View model for the subscriptions list. Filters live in the URL. */
 export function useSubscriptionsPage() {
@@ -23,6 +26,9 @@ export function useSubscriptionsPage() {
 
   const statusParam = params.get('status');
   const trialEnding = statusParam === TRIAL_ENDING;
+  const live = statusParam === LIVE;
+  const churned = statusParam === CHURNED;
+  const pseudoStatus = trialEnding || live || churned ? statusParam : null;
   const parsedStatus = adminSubscriptionStatusSchema.safeParse(statusParam);
   const status: AdminSubscriptionStatus | undefined = parsedStatus.success
     ? parsedStatus.data
@@ -34,6 +40,8 @@ export function useSubscriptionsPage() {
     status,
     plan,
     trialEnding,
+    live,
+    churned,
     page,
   });
 
@@ -65,7 +73,7 @@ export function useSubscriptionsPage() {
 
   return {
     t,
-    statusValue: trialEnding ? TRIAL_ENDING : (status ?? ALL),
+    statusValue: pseudoStatus ?? status ?? ALL,
     planValue: plan ?? ALL,
     planOptions,
     items: data?.items ?? [],
@@ -75,7 +83,7 @@ export function useSubscriptionsPage() {
     onPageChange: setPage,
     isLoading: isFetching && !data,
     isError,
-    isFiltered: Boolean(status || plan || trialEnding),
+    isFiltered: Boolean(status || plan || pseudoStatus),
     retry: () => void refetch(),
     onStatusChange: (value: string) => {
       setParam('status', value);

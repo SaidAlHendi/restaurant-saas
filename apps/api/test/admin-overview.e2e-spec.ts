@@ -24,6 +24,7 @@ describe('Admin overview (e2e)', () => {
   let adminDb: AdminDrizzleDb;
   let ownerPool: pg.Pool;
   let supportToken: string;
+  let billingToken: string;
   let tenantToken: string;
   let orgId: string;
 
@@ -72,6 +73,21 @@ describe('Admin overview (e2e)', () => {
       .post('/v1/admin/auth/login')
       .send({ email, password: PASSWORD });
     supportToken = (login.body as { accessToken: string }).accessToken;
+
+    const billingEmail = `overview-billing-${runId}@admin.test`;
+    await drizzle(ownerPool)
+      .insert(adminUsers)
+      .values({
+        id: newUuidV7(),
+        email: billingEmail,
+        passwordHash: await argon2.hash(PASSWORD, { type: argon2.argon2id }),
+        name: 'Billing',
+        role: 'billing',
+      });
+    const billingLogin = await apiAgent(app)
+      .post('/v1/admin/auth/login')
+      .send({ email: billingEmail, password: PASSWORD });
+    billingToken = (billingLogin.body as { accessToken: string }).accessToken;
 
     const signup = await apiAgent(app)
       .post('/v1/auth/signup')
@@ -173,6 +189,24 @@ describe('Admin overview (e2e)', () => {
     );
     const old = await get();
     expect(old.churned30d).toBe(before.churned30d);
+  });
+
+  it('lists exactly the subscriptions behind the active and churn numbers', async () => {
+    // The list needs the billing role; read both with it so the numbers are comparable.
+    const listTotal = async (query: Record<string, string>) => {
+      const res = await withBearer(apiAgent(app), billingToken)
+        .get('/v1/admin/subscriptions')
+        .query(query);
+      expect(res.status).toBe(200);
+      return (res.body as { total: number }).total;
+    };
+    await asOrg(
+      `UPDATE subscriptions SET status = 'canceled', canceled_at = now() WHERE org_id = $1::uuid`,
+      [orgId],
+    );
+    const overview = await get();
+    expect(await listTotal({ live: 'true' })).toBe(overview.activeSubscriptions);
+    expect(await listTotal({ churned: 'true' })).toBe(overview.churned30d);
   });
 
   it('counts a manual grant at its recorded payment, and only while it lasts', async () => {

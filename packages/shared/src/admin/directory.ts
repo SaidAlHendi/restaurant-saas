@@ -58,6 +58,16 @@ export const adminSubscriptionListQuerySchema = pagedListQuerySchema.extend({
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
     .optional(),
+  /** Only subscriptions the overview counts as active. */
+  live: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  /** Only subscriptions canceled in the last 30 days (the overview's churn). */
+  churned: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
 });
 export type AdminSubscriptionListQuery = z.infer<typeof adminSubscriptionListQuerySchema>;
 
@@ -95,7 +105,10 @@ export const adminPlanSchema = z.object({
 });
 export type AdminPlan = z.infer<typeof adminPlanSchema>;
 
-export const adminPlanListResponseSchema = z.object({ items: z.array(adminPlanSchema), ...pageMetaShape });
+export const adminPlanListResponseSchema = z.object({
+  items: z.array(adminPlanSchema),
+  ...pageMetaShape,
+});
 export type AdminPlanListResponse = z.infer<typeof adminPlanListResponseSchema>;
 
 // ---- Audit log ----

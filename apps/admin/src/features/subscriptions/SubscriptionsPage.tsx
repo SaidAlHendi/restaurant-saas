@@ -17,7 +17,13 @@ import {
 } from '@app/ui';
 
 import { AdminPagination } from '../../lib/AdminPagination.js';
-import { ALL, TRIAL_ENDING, useSubscriptionsPage } from './use-subscriptions-page.js';
+import {
+  ALL,
+  CHURNED,
+  LIVE,
+  TRIAL_ENDING,
+  useSubscriptionsPage,
+} from './use-subscriptions-page.js';
 
 const STATUSES: AdminSubscriptionStatus[] = ['trialing', 'active', 'past_due', 'canceled'];
 
@@ -90,6 +96,8 @@ export default function SubscriptionsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>{t('subscriptions.allStatuses')}</SelectItem>
+              <SelectItem value={LIVE}>{t('subscriptions.live')}</SelectItem>
+              <SelectItem value={CHURNED}>{t('subscriptions.churned')}</SelectItem>
               <SelectItem value={TRIAL_ENDING}>{t('subscriptions.trialEnding')}</SelectItem>
               {STATUSES.map((s) => (
                 <SelectItem key={s} value={s}>

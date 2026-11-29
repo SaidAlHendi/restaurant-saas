@@ -9,7 +9,10 @@ import { useGetOverviewQuery } from './overview.api.js';
 /** Minor units to a currency string; falls back to "CODE amount" for unknown codes. */
 function formatMinor(locale: string, amountMinor: number, currency: string): string {
   try {
-    const formatter = new Intl.NumberFormat(intlLocaleForUi(locale), { style: 'currency', currency });
+    const formatter = new Intl.NumberFormat(intlLocaleForUi(locale), {
+      style: 'currency',
+      currency,
+    });
     const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
     return formatter.format(amountMinor / 10 ** digits);
   } catch {
@@ -25,7 +28,10 @@ export function useOverviewPage() {
 
   const format = useMemo(() => {
     const number = new Intl.NumberFormat(intlLocaleForUi(locale));
-    const percent = new Intl.NumberFormat(intlLocaleForUi(locale), { style: 'percent', maximumFractionDigits: 1 });
+    const percent = new Intl.NumberFormat(intlLocaleForUi(locale), {
+      style: 'percent',
+      maximumFractionDigits: 1,
+    });
     return {
       number: (n: number) => number.format(n),
       percent: (n: number) => percent.format(n),
@@ -49,5 +55,7 @@ export function useOverviewPage() {
     retry: () => void refetch(),
     format,
     mrr,
+    // The subscriptions list needs the billing role; support sees these cards without a link.
+    canViewSubscriptions: admin?.role === 'billing' || admin?.role === 'super',
   };
 }
