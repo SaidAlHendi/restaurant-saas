@@ -1918,6 +1918,8 @@
                 { "key": "status", "value": "", "disabled": true },
                 { "key": "plan", "value": "", "disabled": true },
                 { "key": "trialEnding", "value": "true", "disabled": true },
+                { "key": "live", "value": "true", "disabled": true },
+                { "key": "churned", "value": "true", "disabled": true },
                 { "key": "page", "value": "1", "disabled": true },
                 { "key": "pageSize", "value": "10", "disabled": true }
               ]

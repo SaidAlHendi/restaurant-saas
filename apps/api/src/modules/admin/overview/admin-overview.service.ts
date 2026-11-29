@@ -1,14 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, count, countDistinct, eq, gt, gte, inArray, isNotNull, or, sql } from 'drizzle-orm';
+import { count, countDistinct, eq, gte, sql } from 'drizzle-orm';
 import { ADMIN_ORG_STATUSES, type AdminOrgStatus, type AdminOverview } from '@app/shared';
 
 import { ADMIN_DRIZZLE, type AdminDrizzleDb } from '../../../core/db/admin-db.tokens';
 import { plans, subscriptions } from '../../../core/db/schema/billing';
 import { organizations } from '../../../core/db/schema/tenancy';
 import { orders } from '../../../core/db/schema/ordering';
+import { churnedSubscription, liveSubscription } from '../subscription-filters.utils';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const LIVE_STATUSES = ['active', 'past_due'] as const;
 
 /** Cross-tenant platform numbers on the admin pool (app_admin, BYPASSRLS). */
 @Injectable()
@@ -17,7 +17,6 @@ export class AdminOverviewService {
 
   async get(now: Date = new Date()): Promise<AdminOverview> {
     const since24h = new Date(now.getTime() - DAY_MS);
-    const since30d = new Date(now.getTime() - 30 * DAY_MS);
 
     const statusRows = await this.db
       .select({ status: organizations.status, total: count() })
@@ -48,23 +47,14 @@ export class AdminOverviewService {
       })
       .from(subscriptions)
       .innerJoin(plans, eq(plans.id, subscriptions.planId))
-      .where(
-        and(
-          inArray(subscriptions.status, [...LIVE_STATUSES]),
-          // Manual grants count only while paid and unexpired, like their MRR.
-          or(
-            isNotNull(subscriptions.provider),
-            and(eq(subscriptions.manualPaid, true), gt(subscriptions.currentPeriodEnd, now)),
-          ),
-        ),
-      )
+      .where(liveSubscription(now))
       .groupBy(plans.key, plans.name, plans.currency, plans.sortOrder)
       .orderBy(sql`count(*) desc`, plans.sortOrder);
 
     const [churnRow] = await this.db
       .select({ total: count() })
       .from(subscriptions)
-      .where(and(eq(subscriptions.status, 'canceled'), gte(subscriptions.canceledAt, since30d)));
+      .where(churnedSubscription(now));
 
     const [orderRow] = await this.db
       .select({ total: count(), orgs: countDistinct(orders.orgId) })

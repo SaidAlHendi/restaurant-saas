@@ -7,10 +7,33 @@ import {
   TrendingDownIcon,
   WalletIcon,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
 import { Button, EmptyState, OpsRow, Panel, PanelHeader, RankedRow, StatCard } from '@app/ui';
 
 import { useOverviewPage } from './use-overview-page.js';
+
+const linkClass =
+  'group focus-visible:ring-ring block rounded-lg outline-none focus-visible:ring-2';
+const cardLinkClass = `${linkClass} [&>div]:h-full`;
+
+function SubscriptionsCardLink({
+  enabled,
+  status,
+  children,
+}: {
+  enabled: boolean;
+  status: 'live' | 'trialing' | 'churned';
+  children: ReactNode;
+}) {
+  if (!enabled) return children;
+  return (
+    <Link to={`/subscriptions?status=${status}`} className={cardLinkClass}>
+      {children}
+    </Link>
+  );
+}
 
 export default function OverviewPage() {
   const vm = useOverviewPage();
@@ -37,37 +60,49 @@ export default function OverviewPage() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" data-testid="overview-kpis">
-            <StatCard emphasis icon={<WalletIcon />} label={t('overview.kpi.mrr')} value={vm.mrr} />
-            <StatCard
-              icon={<StoreIcon />}
-              label={t('overview.kpi.restaurants')}
-              value={format.number(data.orgsTotal)}
-              delta={t('overview.kpi.restaurantsActive', {
-                count: data.orgsByStatus.active,
-                formatted: format.number(data.orgsByStatus.active),
-              })}
-            />
-            <StatCard
-              icon={<CreditCardIcon />}
-              label={t('overview.kpi.subscriptions')}
-              value={format.number(data.activeSubscriptions)}
-            />
-            <StatCard
-              icon={<ClockIcon />}
-              label={t('overview.kpi.trials')}
-              value={format.number(data.trials)}
-            />
-            <StatCard
-              icon={<TrendingDownIcon />}
-              label={t('overview.kpi.churn')}
-              value={data.churnRate30d === null ? '—' : format.percent(data.churnRate30d)}
-              delta={t('overview.kpi.churnCount', {
-                formatted: format.number(data.churned30d),
-              })}
-              deltaHint={t('overview.kpi.last30d')}
-              trend={data.churned30d > 0 ? 'up' : 'flat'}
-              invertTrendColor
-            />
+            <StatCard icon={<WalletIcon />} label={t('overview.kpi.mrr')} value={vm.mrr} />
+            <Link to="/restaurants" className={cardLinkClass}>
+              <StatCard
+                interactive
+                icon={<StoreIcon />}
+                label={t('overview.kpi.restaurants')}
+                value={format.number(data.orgsTotal)}
+                delta={t('overview.kpi.restaurantsActive', {
+                  count: data.orgsByStatus.active,
+                  formatted: format.number(data.orgsByStatus.active),
+                })}
+              />
+            </Link>
+            <SubscriptionsCardLink enabled={vm.canViewSubscriptions} status="live">
+              <StatCard
+                interactive={vm.canViewSubscriptions}
+                icon={<CreditCardIcon />}
+                label={t('overview.kpi.subscriptions')}
+                value={format.number(data.activeSubscriptions)}
+              />
+            </SubscriptionsCardLink>
+            <SubscriptionsCardLink enabled={vm.canViewSubscriptions} status="trialing">
+              <StatCard
+                interactive={vm.canViewSubscriptions}
+                icon={<ClockIcon />}
+                label={t('overview.kpi.trials')}
+                value={format.number(data.trials)}
+              />
+            </SubscriptionsCardLink>
+            <SubscriptionsCardLink enabled={vm.canViewSubscriptions} status="churned">
+              <StatCard
+                interactive={vm.canViewSubscriptions}
+                icon={<TrendingDownIcon />}
+                label={t('overview.kpi.churn')}
+                value={data.churnRate30d === null ? '—' : format.percent(data.churnRate30d)}
+                delta={t('overview.kpi.churnCount', {
+                  formatted: format.number(data.churned30d),
+                })}
+                deltaHint={t('overview.kpi.last30d')}
+                trend={data.churned30d > 0 ? 'up' : 'flat'}
+                invertTrendColor
+              />
+            </SubscriptionsCardLink>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -114,12 +149,15 @@ export default function OverviewPage() {
                   hint={t('overview.activity.activeOrgsHint')}
                   value={format.number(data.activeOrgs24h)}
                 />
-                <OpsRow
-                  icon={<StoreIcon />}
-                  title={t('overview.activity.suspended')}
-                  hint={t('overview.activity.suspendedHint')}
-                  value={format.number(data.orgsByStatus.suspended)}
-                />
+                <Link to="/restaurants?status=suspended" className={linkClass}>
+                  <OpsRow
+                    interactive
+                    icon={<StoreIcon />}
+                    title={t('overview.activity.suspended')}
+                    hint={t('overview.activity.suspendedHint')}
+                    value={format.number(data.orgsByStatus.suspended)}
+                  />
+                </Link>
               </div>
             </Panel>
           </div>

@@ -10,15 +10,18 @@ import {
 import { ADMIN_DRIZZLE, type AdminDrizzleDb } from '../../../core/db/admin-db.tokens';
 import { plans, subscriptions } from '../../../core/db/schema/billing';
 import { organizations } from '../../../core/db/schema/tenancy';
+import { churnedSubscription, liveSubscription } from '../subscription-filters.utils';
 
 @Injectable()
 export class AdminSubscriptionsService {
   constructor(@Inject(ADMIN_DRIZZLE) private readonly db: AdminDrizzleDb) {}
 
   async list(query: AdminSubscriptionListQuery): Promise<AdminSubscriptionListResponse> {
-    const conditions: SQL[] = [];
+    const conditions: (SQL | undefined)[] = [];
     if (query.status) conditions.push(eq(subscriptions.status, query.status));
     if (query.plan) conditions.push(eq(plans.key, query.plan));
+    if (query.live) conditions.push(liveSubscription(new Date()));
+    if (query.churned) conditions.push(churnedSubscription(new Date()));
     if (query.trialEnding) {
       conditions.push(eq(subscriptions.status, 'trialing'));
       conditions.push(gte(subscriptions.trialEndsAt, sql`now()`));

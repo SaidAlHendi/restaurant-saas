@@ -5,6 +5,7 @@ All notable user-facing changes to Sahtain. Format follows [Keep a Changelog](ht
 ## Unreleased
 
 ### Changed
+- Platform admin dashboard: the Restaurants, Paying subscriptions (formerly Active subscriptions), Trials and Churn cards and the suspended restaurants row now open the matching list and are marked as clickable. The subscriptions list can filter by paying subscriptions and canceled in the last 30 days.
 - Dashboard: the Sales, Orders, Unpaid and Cancelled cards now open the matching orders of the selected day. Cards you can click have a tinted background, a brand-colour border and an arrow.
 - Orders: new status filter “Counted in sales” (all orders except drafts, cancelled and refunded) and “Unpaid”, which also shows the amount still due.
 - The landing page footer no longer repeats the "Start your free trial" button; it stays in the top bar.

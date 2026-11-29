@@ -163,6 +163,14 @@ describe('directory pages', () => {
     expect(calls[0]?.searchParams.has('status')).toBe(false);
   });
 
+  it.each(['live', 'churned'])('subscriptions: %s maps to its own flag', async (flag) => {
+    const calls = stubFetch(() => ({ items: [], page: 1, pageSize: 10, total: 0 }));
+    renderAt(`/subscriptions?status=${flag}`, <SubscriptionsPage />, '/subscriptions');
+    expect(await screen.findByText('No matching subscriptions')).toBeInTheDocument();
+    expect(calls[0]?.searchParams.get(flag)).toBe('true');
+    expect(calls[0]?.searchParams.has('status')).toBe(false);
+  });
+
   it('plans: shows prices and limits', async () => {
     stubFetch(() => ({
       items: [
