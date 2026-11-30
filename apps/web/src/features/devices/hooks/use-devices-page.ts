@@ -31,7 +31,7 @@ export function useDevicesPage() {
   const [listPage, setListPage] = useState(1);
   const { data, isLoading, isError } = useListDevicesQuery(
     { page: listPage, pageSize: LIST_PAGE_SIZE },
-    { skip: !allowed, pollingInterval: 30_000, refetchOnFocus: true },
+    { skip: !allowed, refetchOnFocus: true },
   );
   const pagination = useListPagination(listPage, setListPage, data, t);
   const [createDevice, createState] = useCreateDeviceMutation();

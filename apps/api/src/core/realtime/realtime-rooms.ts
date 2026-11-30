@@ -8,3 +8,12 @@ export function branchRoom(branchId: string): string {
 export function userRoom(userId: string): string {
   return `user:${userId}`;
 }
+
+export function orgRoom(orgId: string): string {
+  return `org:${orgId}`;
+}
+
+/** Customer Ready screen of a branch: sockets that proved the secret display address, nothing else. */
+export function displayRoom(branchId: string): string {
+  return `display:${branchId}`;
+}

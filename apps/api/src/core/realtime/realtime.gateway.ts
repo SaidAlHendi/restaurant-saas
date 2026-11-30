@@ -1,13 +1,16 @@
 import { Inject, Logger } from '@nestjs/common';
+import { publicDisplayTokenSchema } from '@app/shared';
+import { sql } from 'drizzle-orm';
 import { WebSocketGateway, type OnGatewayInit } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
 
 import { ENV, type Env } from '../../config/config.module';
 import { JwtAccessService } from '../auth/jwt.service';
 import { ForbiddenError, UnauthorizedError, ValidationError } from '../errors/app-errors';
+import { DRIZZLE, type DrizzleDb } from '../db/db.module';
 import { AuthContextService } from '../../modules/identity/auth-context.service';
 
-import { branchRoom, userRoom } from './realtime-rooms';
+import { branchRoom, displayRoom, orgRoom, userRoom } from './realtime-rooms';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -27,6 +30,7 @@ export class RealtimeGateway implements OnGatewayInit {
     @Inject(ENV) private readonly env: Env,
     private readonly jwt: JwtAccessService,
     private readonly authContext: AuthContextService,
+    @Inject(DRIZZLE) private readonly db: DrizzleDb,
   ) {}
 
   afterInit(server: Server): void {
@@ -45,6 +49,11 @@ export class RealtimeGateway implements OnGatewayInit {
     this.assertOriginAllowed(socket);
 
     const handshakeAuth: unknown = socket.handshake.auth;
+    const displayTokenRaw = authField(handshakeAuth, 'displayToken');
+    if (typeof displayTokenRaw === 'string') {
+      await this.authenticateDisplay(socket, displayTokenRaw);
+      return;
+    }
     const tokenRaw = authField(handshakeAuth, 'token');
     const branchIdRaw = authField(handshakeAuth, 'branchId');
     if (typeof tokenRaw !== 'string' || tokenRaw.length === 0) {
@@ -64,8 +73,28 @@ export class RealtimeGateway implements OnGatewayInit {
       throw new ForbiddenError('Branch is not in scope', {}, 'FORBIDDEN');
     }
 
-    await socket.join([branchRoom(branchIdRaw), userRoom(ctx.userId)]);
+    await socket.join([branchRoom(branchIdRaw), userRoom(ctx.userId), orgRoom(ctx.orgId)]);
     this.disconnectAtTokenExpiry(socket, payload);
+  }
+
+  /**
+   * The customer Ready screen has no account: the secret address of the branch is its credential.
+   * It joins only the branch's display room (and the org room, so a suspension drops it too).
+   */
+  private async authenticateDisplay(socket: Socket, token: string): Promise<void> {
+    if (!publicDisplayTokenSchema.safeParse(token).success) {
+      throw new UnauthorizedError('UNAUTHORIZED', 'Invalid display address');
+    }
+    const result = await this.db.execute(
+      sql`SELECT org_id, branch_id, org_status FROM public.public_resolve_display(${token})`,
+    );
+    const row = result.rows[0] as
+      | { org_id: string; branch_id: string; org_status: string }
+      | undefined;
+    if (!row || row.org_status === 'cancelled' || row.org_status === 'suspended') {
+      throw new UnauthorizedError('UNAUTHORIZED', 'Invalid display address');
+    }
+    await socket.join([displayRoom(row.branch_id), orgRoom(row.org_id)]);
   }
 
   /**
