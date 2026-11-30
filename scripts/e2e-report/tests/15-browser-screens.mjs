@@ -110,6 +110,30 @@ t('Platform admin', F, 'A plan change reaches the open Billing screen without re
   await a.post('/v1/admin/auth/logout', {}).catch(() => {});
 });
 
+t('Customer', F, 'Ready screen: an order turning ready appears without reload or polling', async (ctx) => {
+  need();
+  if (!ctx.cashier || !ctx.cola) skip('needs the shared restaurant from the earlier test files');
+  const { page } = await ready();
+  expectStatus(await ctx.owner.patch(`/v1/branches/${ctx.branchId}`, { pagerEnabled: true }), 200);
+  const link = expectStatus(await ctx.owner.post(`/v1/branches/${ctx.branchId}/display-link/rotate`), [200, 201]);
+  const polls = [];
+  page.on('request', (r) => { if (r.url().includes('/v1/public/display/')) polls.push(Date.now()); });
+  await page.goto(`${config.webUrl}/display/${link.body.token}`);
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.waitForTimeout(2000);
+  const before = polls.length;
+  const { orderBody, createOrder, setStatus } = await import('../lib/helpers.mjs');
+  let order = expectStatus(await createOrder(ctx.cashier, ctx.branchId, orderBody([{ productId: ctx.cola.id, quantity: 1, modifierIds: [] }], { pagerNumber: 58 })), 201).body;
+  order = expectStatus(await setStatus(ctx.cashier, ctx.branchId, order, 'preparing'), [200, 201]).body;
+  expectStatus(await setStatus(ctx.cashier, ctx.branchId, order, 'ready'), [200, 201]);
+  await seeWithoutReload('58', 'ready-screen');
+  // Idle for longer than the old 4 s poll: a push-driven screen must not ask again by itself.
+  const idleFrom = polls.length;
+  await page.waitForTimeout(9000);
+  assert.ok(polls.length === idleFrom, `the Ready screen polled ${polls.length - idleFrom} time(s) while idle`);
+  assert.ok(polls.length > before, 'no refetch happened after the push');
+});
+
 t('Owner', F, 'Closing the browser', async () => {
   if (S.browser) await S.browser.close();
   S.page = null;

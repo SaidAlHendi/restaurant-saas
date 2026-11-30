@@ -3,6 +3,7 @@ import { io, type ManagerOptions, type Socket, type SocketOptions } from 'socket
 import {
   CATALOG_UPDATED_EVENT,
   DATA_CHANGED_EVENT,
+  DISPLAY_CHANGED_EVENT,
   catalogRealtimePayloadSchema,
   dataChangedPayloadSchema,
   orderRealtimeClientPayloadSchema,
@@ -26,7 +27,10 @@ export type RealtimeEvent = {
   payload: OrderRealtimeClientPayload;
 };
 
-export type RealtimeAuth = { token: string | null; branchId: string };
+export type RealtimeAuth =
+  | { token: string | null; branchId: string }
+  /** The customer Ready screen: the secret display address is its only credential. */
+  | { displayToken: string };
 
 type SocketFactory = (url: string, options: Partial<ManagerOptions & SocketOptions>) => Socket;
 
@@ -43,6 +47,8 @@ export type RealtimeClientOptions = {
   onCatalogUpdated?: (payload: CatalogRealtimePayload) => void;
   /** Settings, tables, staff, devices, branch or plan changed: the screen refetches that data. */
   onDataChanged?: (payload: DataChangedPayload) => void;
+  /** Ready screen only: something that screen shows may have changed, so refetch it. */
+  onDisplayChanged?: () => void;
   /** Called on every connect after the first: the screen must refetch (events may be missed). */
   onResync: () => void;
   socketFactory?: SocketFactory;
@@ -130,6 +136,10 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
     if (parsed.success) {
       options.onDataChanged?.(parsed.data);
     }
+  });
+
+  socket.on(DISPLAY_CHANGED_EVENT, () => {
+    options.onDisplayChanged?.();
   });
 
   return {

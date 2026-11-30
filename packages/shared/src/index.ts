@@ -595,6 +595,7 @@ export type { PagedListQuery, PageQuery } from './page-pagination.js';
 export {
   DATA_CHANGED_EVENT,
   DATA_CHANGED_SCOPES,
+  DISPLAY_CHANGED_EVENT,
   dataChangedPayloadSchema,
   dataChangedScopeSchema,
   type DataChangedPayload,

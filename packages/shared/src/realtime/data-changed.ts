@@ -32,3 +32,9 @@ export const dataChangedPayloadSchema = z.object({
 });
 
 export type DataChangedPayload = z.infer<typeof dataChangedPayloadSchema>;
+
+/**
+ * Socket event for the customer Ready screen (it connects with the secret display address, not an
+ * account). Carries no order data: the screen refetches its public list.
+ */
+export const DISPLAY_CHANGED_EVENT = 'display.changed';

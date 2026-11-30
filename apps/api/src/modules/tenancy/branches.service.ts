@@ -101,8 +101,8 @@ export class BranchesService {
   }
 
   /** Creates the secret Ready-screen address, or replaces it (the old address stops working). */
-  rotateDisplayLink(ctx: RequestContext, branchId: string): Promise<BranchDisplayLink> {
-    return withOrg(this.db, ctx.orgId, async (tx) => {
+  async rotateDisplayLink(ctx: RequestContext, branchId: string): Promise<BranchDisplayLink> {
+    const link = await withOrg(this.db, ctx.orgId, async (tx) => {
       const branch = await this.repo.findBranchById(tx, branchId);
       if (!branch || branch.orgId !== ctx.orgId) {
         throw new NotFoundError();
@@ -115,6 +115,9 @@ export class BranchesService {
       }
       return { token };
     });
+    // After the commit, so a screen that reconnects at once cannot slip in with the old address.
+    this.realtimeKick.disconnectDisplay(branchId);
+    return link;
   }
 
   listPinUsers(ctx: RequestContext, branchId: string) {

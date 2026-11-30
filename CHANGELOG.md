@@ -15,6 +15,7 @@ All notable user-facing changes to Sahtain. Format follows [Keep a Changelog](ht
 - The FAQ page has a new look (every question is a kitchen ticket on a dark rail, next to a photo) and now answers 15 questions about pricing, the trial, the menu, the kitchen, staff, receipts and data.
 
 ### Fixed
+- The Ready screen now updates the moment an order is ready, without a timer, and stops working right away when its address is changed.
 - Changes now show up instantly on screens that are already open, without reloading: staff, devices, tables, restaurant and branch settings, and plan changes. Screens no longer refresh on a timer.
 - When a platform admin suspends a restaurant, its logged-in users are signed out right away, and a plan change takes effect at once instead of after up to 30 seconds.
 - Dashboard: going back from the order list keeps the day you had selected.

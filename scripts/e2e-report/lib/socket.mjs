@@ -11,10 +11,10 @@ try {
 export const socketsAvailable = () => ioFactory !== null;
 
 /** A connected /rt socket that records every event it receives. */
-export function openSocket(token, branchId) {
+export function openSocket(token, branchId, auth = { token, branchId }) {
   return new Promise((resolve, reject) => {
     const socket = ioFactory(`${config.apiUrl}/rt`, {
-      transports: ['websocket'], auth: { token, branchId }, reconnection: false, timeout: 5000,
+      transports: ['websocket'], auth, reconnection: false, timeout: 5000,
     });
     const events = [];
     let disconnected = false;

@@ -6,17 +6,26 @@ import type { PublicDisplayOrder } from '@app/shared';
 
 import { createChimePlayer } from '../../kds/kds-sound.js';
 import { useGetPickupDisplayQuery } from '../pickup-display.api.js';
+import { useDisplayRealtime } from './use-display-realtime.js';
 import { displayNumber, hasNewReadyOrder, readyKey } from '../pickup-display.utils.js';
 
-const POLL_MS = 4000;
+// Only while the live socket is down: the screen is otherwise updated by pushes.
+const OFFLINE_POLL_MS = 15_000;
 
 export function usePickupDisplayPage() {
   const { t } = useTranslation();
   const { token = '' } = useParams();
-  const { data, isLoading, isError, error } = useGetPickupDisplayQuery(
-    token,
-    { pollingInterval: POLL_MS, skip: token === '' },
-  );
+  const [online, setOnline] = useState(false);
+  const { data, isLoading, isError, error, refetch } = useGetPickupDisplayQuery(token, {
+    pollingInterval: online ? 0 : OFFLINE_POLL_MS,
+    skip: token === '',
+  });
+  const live = useDisplayRealtime(token, () => {
+    void refetch();
+  });
+  useEffect(() => {
+    setOnline(live.online);
+  }, [live.online]);
 
   const chime = useMemo(() => createChimePlayer(), []);
   const [soundOn, setSoundOn] = useState(false);
