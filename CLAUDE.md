@@ -19,6 +19,10 @@
    developers. Skip pure refactors, CI and test-only changes.
 10. Postman: when you add, change or remove an API route, its query params or its request body,
     update `postman-collection.json` in the same PR.
+11. E2E report: when you add or change a feature, a role permission, or a write endpoint, update
+    `scripts/e2e-report/tests/` in the same PR (a check for the feature, and for a write endpoint the
+    live-update check in `14-live-coverage.mjs`). A write endpoint that changes data other screens show
+    needs `@NotifyChange`. Run `pnpm e2e:report` before merging big changes (needs API, redis, web).
 
 # Where to look (paths only)
 - Current state / next step → `docs/roadmap.md` (`## Status`)
