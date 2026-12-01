@@ -427,7 +427,8 @@ export function usePosPage() {
     branchId,
     order: paymentOrder,
     acceptsCard: menu?.branch.acceptsCard ?? true,
-    onPaymentCaptured: () => {
+    canPrint: true,
+    onPaymentCaptured: (opts) => {
       const before = beforePaymentStatusRef.current;
       beforePaymentStatusRef.current = null;
       const handoverId = handoverAfterPayRef.current;
@@ -444,7 +445,8 @@ export function usePosPage() {
         if (updated) {
           orderDetail.announceReleasedAdditions(paidOrderBefore, updated);
         }
-        if (updated && selectedOrderId === updated.id) {
+        // Printing is the cashier's choice now: only the Pay + print button prints.
+        if (updated && opts?.print === true) {
           orderDetail.printReceipt(updated);
         }
         // One flow: paying a ready order from "Picked up"/"Served" finishes the handover too.

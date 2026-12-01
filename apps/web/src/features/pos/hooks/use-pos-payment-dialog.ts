@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import {
   convertMinorToDisplay,
+  currencyDigits,
+  currencySymbol,
+  displayFractionDigits,
   formatDisplayMinor,
   formatMoney,
   isDisplayConversionActive,
@@ -14,13 +17,23 @@ import { randomUuid } from '../../../lib/uuid.js';
 import { useCapturePaymentMutation, useChangeOrderStatusMutation } from '../../orders/orders.api.js';
 import { parseOrdersApiErrorCode } from '../../orders/orders-api-errors.js';
 import { showOrdersApiError } from '../../orders/show-orders-api-error.js';
-import { cashChangeMinor, quickTenderAmounts } from '../pos-payment.utils.js';
+import {
+  applyNumpadKey,
+  cashChangeMinor,
+  minorToNumpadText,
+  type NumpadKey,
+  numpadTextToMinor,
+  quickTenderAmounts,
+} from '../pos-payment.utils.js';
 
 export function usePosPaymentDialog(input: {
   branchId: string | null;
   order: OrderDetail | undefined;
   acceptsCard: boolean;
-  onPaymentCaptured: () => void;
+  /** `print` is true when the cashier chose Pay + print. */
+  onPaymentCaptured: (opts?: { print: boolean }) => void;
+  /** Whether the host can print a receipt after paying; hides the Pay + print button when false. */
+  canPrint?: boolean;
   onDismissUnpaid?: () => void;
   onDiscarded?: () => void;
   uiLocale: string;
@@ -29,7 +42,9 @@ export function usePosPaymentDialog(input: {
   const [open, setOpen] = useState(false);
   const [dialogOrder, setDialogOrder] = useState<OrderDetail | undefined>(undefined);
   const [method, setMethod] = useState<PaymentMethod>('cash');
-  const [tenderedMinor, setTenderedMinor] = useState<number | null>(null);
+  const [tenderedText, setTenderedText] = useState('');
+  // The first key after opening (or after a chip) replaces the pre-filled amount instead of appending to it.
+  const [tenderedFresh, setTenderedFresh] = useState(true);
   const [clientPaymentId, setClientPaymentId] = useState<string | null>(null);
   const [capturePayment, captureState] = useCapturePaymentMutation();
   const [changeStatus, discardState] = useChangeOrderStatusMutation();
@@ -42,6 +57,26 @@ export function usePosPaymentDialog(input: {
   // With a display currency the cashier counts that currency: the dialog works in it throughout.
   const cash = useMemo(() => cashCurrencyFor(activeOrder, input.uiLocale), [activeOrder, input.uiLocale]);
   const cashDueMinor = cash.toCash(dueMinor);
+  const tenderedMinor = numpadTextToMinor(tenderedText, cash.scale);
+
+  const setTenderedMinor = useCallback(
+    (amount: number | null) => {
+      setTenderedText(amount === null ? '' : minorToNumpadText(amount, cash.scale));
+      setTenderedFresh(true);
+    },
+    [cash.scale],
+  );
+
+  const pressKey = useCallback(
+    (key: NumpadKey) => {
+      setTenderedText((current) => {
+        const base = tenderedFresh && key !== 'back' && key !== 'clear' ? '' : current;
+        return applyNumpadKey(base, key, cash.decimals);
+      });
+      setTenderedFresh(false);
+    },
+    [cash.decimals, tenderedFresh],
+  );
 
   const openForOrder = useCallback(
     (order?: OrderDetail) => {
@@ -51,9 +86,11 @@ export function usePosPaymentDialog(input: {
       }
       setDialogOrder(target);
       setMethod('cash');
-      setTenderedMinor(
-        target.dueMinor > 0 ? cashCurrencyFor(target, input.uiLocale).toCash(target.dueMinor) : null,
+      const targetCash = cashCurrencyFor(target, input.uiLocale);
+      setTenderedText(
+        target.dueMinor > 0 ? minorToNumpadText(targetCash.toCash(target.dueMinor), targetCash.scale) : '',
       );
+      setTenderedFresh(true);
       setClientPaymentId(randomUuid());
       setOpen(true);
     },
@@ -120,7 +157,7 @@ export function usePosPaymentDialog(input: {
     !captureState.isLoading &&
     (method === 'card' || (tenderedMinor !== null && tenderedMinor >= cashDueMinor));
 
-  const submit = useCallback(async () => {
+  const submit = useCallback(async (opts?: { print: boolean }) => {
     if (!input.branchId || !activeOrder || !canSubmit || clientPaymentId === null) {
       return;
     }
@@ -160,7 +197,7 @@ export function usePosPaymentDialog(input: {
     setOpen(false);
     setDialogOrder(undefined);
     setClientPaymentId(null);
-    input.onPaymentCaptured();
+    input.onPaymentCaptured(opts);
   }, [
     activeOrder,
     canSubmit,
@@ -186,6 +223,10 @@ export function usePosPaymentDialog(input: {
     setMethod,
     tenderedMinor,
     setTenderedMinor,
+    tenderedText,
+    pressKey,
+    currencySymbol: cash.symbol,
+    canPrint: input.canPrint ?? false,
     quickAmounts,
     changeMinor,
     dueLabel: cash.format(cashDueMinor),
@@ -208,6 +249,9 @@ export function usePosPaymentDialog(input: {
       tendered: t('pos.payment.tendered'),
       change: t('pos.payment.change'),
       confirm: t('pos.payment.confirm'),
+      confirmPrint: t('pos.payment.confirmPrint'),
+      backspace: t('pos.payment.backspace'),
+      clear: t('pos.payment.clear'),
       cancel: t('pos.actions.cancel'),
       discard: t('pos.payment.discard'),
     },
@@ -216,7 +260,12 @@ export function usePosPaymentDialog(input: {
 
 type CashCurrency = {
   currency: string;
+  symbol: string;
   converted: boolean;
+  /** Minor-unit digits of the cash currency (1 whole unit = 10^scale minor units). */
+  scale: number;
+  /** How many decimals the cashier may type (0 when the rounding step is whole units). */
+  decimals: number;
   /** Order-currency minor units -> minor units of the currency the cashier counts. */
   toCash: (orderMinor: number) => number;
   format: (cashMinor: number) => string;
@@ -228,14 +277,20 @@ function cashCurrencyFor(order: OrderDetail | undefined, uiLocale: string): Cash
   if (!isDisplayConversionActive(currency, display)) {
     return {
       currency,
+      symbol: currencySymbol(currency, uiLocale),
       converted: false,
+      scale: currencyDigits(currency),
+      decimals: currencyDigits(currency),
       toCash: (orderMinor) => orderMinor,
       format: (cashMinor) => formatMoney(cashMinor, currency, uiLocale),
     };
   }
   return {
     currency: display.currency,
+    symbol: currencySymbol(display.currency, uiLocale),
     converted: true,
+    scale: currencyDigits(display.currency),
+    decimals: displayFractionDigits(display, 'total'),
     toCash: (orderMinor) => convertMinorToDisplay(orderMinor, currency, display, 'total'),
     format: (cashMinor) => formatDisplayMinor(cashMinor, display, uiLocale, 'total'),
   };

@@ -162,13 +162,17 @@ export function usePosOrdersPage() {
     onDismissUnpaid: () => {
       handoverAfterPayRef.current = null;
     },
-    onPaymentCaptured: () => {
+    canPrint: true,
+    onPaymentCaptured: (opts) => {
       const before = beforePaymentStatusRef.current;
       beforePaymentStatusRef.current = null;
       const handoverId = handoverAfterPayRef.current;
       handoverAfterPayRef.current = null;
       const paidOrderBefore = orderDetail.order;
       const finishHandover = (updated: OrderDetail) => {
+        if (opts?.print === true) {
+          orderDetail.printReceipt(updated);
+        }
         if (handoverId === updated.id && updated.status === 'ready' && orderIsPaid(updated)) {
           void rowHandover.complete(updated).then((done) => {
             if (done) {
