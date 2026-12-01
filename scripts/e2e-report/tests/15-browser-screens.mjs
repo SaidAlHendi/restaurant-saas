@@ -134,6 +134,48 @@ t('Customer', F, 'Ready screen: an order turning ready appears without reload or
   assert.ok(polls.length > before, 'no refetch happened after the push');
 });
 
+t('Cashier', F, 'POS > Take payment: keypad enters the cash, no keyboard, Pay + print records and prints', async () => {
+  const { page } = await ready();
+  const { orderBody, createOrder, getOrder } = await import('../lib/helpers.mjs');
+  const cat = expectStatus(await S.owner.post('/v1/categories', { name: { en: uniq('Zpaycat') } }), 201).body;
+  const product = expectStatus(await S.owner.post('/v1/products', { categoryId: cat.id, name: { en: uniq('Zpayitem') }, priceMinor: 1610, isActive: true }), 201).body;
+  let order = expectStatus(await createOrder(S.owner, S.branchId, orderBody([{ productId: product.id, quantity: 1, modifierIds: [] }])), 201).body;
+  await open('/pos/orders');
+  const dialog = page.getByRole('dialog');
+  try {
+    // The app opens in Arabic; the labels below are the English ones.
+    await page.evaluate(() => localStorage.setItem('app.lang', 'en'));
+    await open('/pos/orders');
+    await page.getByText(`#${order.orderNumber}`, { exact: false }).first().click({ timeout: WAIT });
+    await page.getByRole('button', { name: 'Pay', exact: true }).first().click({ timeout: WAIT });
+    await dialog.getByText('Take payment').waitFor({ timeout: WAIT });
+    // The cash amount is display-only: no text field, so no on-screen keyboard on a tablet.
+    assert.equal(await dialog.locator('input').count(), 0, 'the payment window still has a text input (keyboard would open)');
+    // Keypad: the first key replaces the pre-filled amount. 5 then 0 = 50, change = 50 - 16.10.
+    await dialog.getByRole('button', { name: '5', exact: true }).click();
+    await dialog.getByRole('button', { name: '0', exact: true }).click();
+    await dialog.getByText('33.90').first().waitFor({ timeout: WAIT });
+    await dialog.getByRole('button', { name: 'Record payment', exact: true }).waitFor({ timeout: WAIT });
+    await page.screenshot({ path: `${shots}pos-take-payment.png` });
+    // Printing goes through a short-lived hidden iframe; record what is put into it.
+    await page.evaluate(() => {
+      window.__printed = [];
+      new MutationObserver((records) => {
+        for (const r of records) for (const n of r.addedNodes) if (n.tagName === 'IFRAME') window.__printed.push(n.srcdoc ?? '');
+      }).observe(document.body, { childList: true });
+    });
+    await dialog.getByRole('button', { name: 'Pay + print', exact: true }).click();
+    await page.waitForFunction(() => window.__printed?.length > 0, null, { timeout: WAIT });
+    const receipt = await page.evaluate(() => window.__printed[0]);
+    assert.ok(receipt.includes('Zpayitem'), 'the printed receipt does not list the ordered item');
+  } catch (err) {
+    await page.screenshot({ path: `${shots}pos-take-payment-FAILED.png` });
+    throw err;
+  }
+  order = (await getOrder(S.owner, S.branchId, order.id)).body;
+  assert.equal(order.paymentStatus, 'paid', `order is "${order.paymentStatus}" after Pay + print`);
+});
+
 t('Owner', F, 'Closing the browser', async () => {
   if (S.browser) await S.browser.close();
   S.page = null;
