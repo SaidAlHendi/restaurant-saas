@@ -156,6 +156,7 @@ export function mapOrderDetail(
 ): OrderDetail {
   return {
     ...mapOrder(row, paidMinor),
+    publicToken: row.publicToken,
     items: items.map(({ item, modifiers }) => mapOrderItem(item, modifiers)),
     payments: paymentRows.map(mapPayment),
   };

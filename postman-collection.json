@@ -25,6 +25,7 @@
     { "key": "orgSlug", "value": "" },
     { "key": "branchSlug", "value": "" },
     { "key": "displayToken", "value": "" },
+    { "key": "orderPublicToken", "value": "" },
     { "key": "tableToken", "value": "" },
     { "key": "mediaPath", "value": "" },
     { "key": "id", "value": "" }
@@ -2041,6 +2042,32 @@
               "path": ["v1", "public", "display", "{{displayToken}}"]
             },
             "description": "Public. Customer-facing Ready screen."
+          }
+        },
+        {
+          "name": "Order status (customer)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "If-None-Match",
+                "value": "",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/public/orders/{{orderPublicToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "public",
+                "orders",
+                "{{orderPublicToken}}"
+              ]
+            },
+            "description": "Public. Customer order status page; send the last ETag in If-None-Match to get 304. The token is publicToken on the order detail."
           }
         },
         {

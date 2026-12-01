@@ -38,7 +38,7 @@ losing the database passwords.
 | passwords and JWT secrets | `deploy.sh gen-secrets` |
 | `CLOUDFLARE_TUNNEL_TOKEN` | section 2 |
 | `S3_*` | Cloudflare R2 bucket for images, section 3 |
-| `CORS_ORIGINS`, `WEB_APP_URL`, `PUBLIC_SITE_URL` | already set to the `*-staging.getsahtain.com` names |
+| `CORS_ORIGINS`, `WEB_APP_URL`, `PUBLIC_SITE_URL`, `PUBLIC_BROWSER_API_URL` | already set to the `*-staging.getsahtain.com` names |
 | Paddle, Resend, social links | optional; billing stays off while `PADDLE_API_KEY` is empty |
 
 ## 2. Cloudflare Tunnel (dashboard)

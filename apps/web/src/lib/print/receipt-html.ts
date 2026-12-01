@@ -16,6 +16,7 @@ export type ReceiptPrintLabels = {
   dineIn: string;
   takeaway: string;
   pager?: string;
+  statusQrCaption?: string;
   paymentMethodCash: string;
   paymentMethodCard: string;
   paymentMethodOther: string;
@@ -33,6 +34,8 @@ export type ReceiptPrintContext = {
   /** Cash handed over and change for a payment, already formatted. */
   cashLabels: (payment: Payment) => CashLabels;
   printedAt: Date;
+  /** QR of the customer's order-status page, as a data URL; null prints none. */
+  statusQrDataUrl?: string | null;
   labels: ReceiptPrintLabels;
 };
 
@@ -79,6 +82,10 @@ function renderPaymentsHtml(
 export function renderReceiptHtml(ctx: ReceiptPrintContext): string {
   const { order, menu, tableLabel, locale, fallbackLocale, formatMinor, cashLabels, printedAt, labels } =
     ctx;
+  const statusQr = ctx.statusQrDataUrl
+    ? `<div class="status-qr"><img src="${escapeHtml(ctx.statusQrDataUrl)}" alt="" />` +
+      `<div>${escapeHtml(labels.statusQrCaption ?? '')}</div></div>`
+    : '';
   const orgName = escapeHtml(menu.org.name);
   const branchName = escapeHtml(menu.branch.name);
   const address =
@@ -133,6 +140,7 @@ ${itemsBlock}
 </div>
 <div class="grand"><span>${escapeHtml(labels.total)}</span><span class="num">${escapeHtml(formatMinor(order.totalMinor, 'total'))}</span></div>
 ${paymentsBlock}
+${statusQr}
 ${footer}
 <div class="cut"></div>
 </div>

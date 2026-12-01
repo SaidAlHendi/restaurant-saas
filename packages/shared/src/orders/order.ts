@@ -136,6 +136,8 @@ export const orderSchema = orderMoneySchema.extend({
 export type Order = z.infer<typeof orderSchema>;
 
 export const orderDetailSchema = orderSchema.extend({
+  /** Secret for the customer's order-status link; null on orders older than the feature. */
+  publicToken: z.string().nullable(),
   items: z.array(orderItemSchema),
   payments: z.array(paymentSchema),
 });

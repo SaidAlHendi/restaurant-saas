@@ -4,6 +4,9 @@ All notable user-facing changes to Sahtain. Format follows [Keep a Changelog](ht
 
 ## Unreleased
 
+### Added
+- Customers can scan the QR code on their receipt to follow their order live (Received, Preparing, Ready, Picked up) with the pickup number, in Arabic or English, with sound and vibration when it is ready. The link stops working a day after the order is finished. Included in all paid plans.
+
 ### Changed
 - Platform admin dashboard: the Restaurants, Paying subscriptions (formerly Active subscriptions), Trials and Churn cards and the suspended restaurants row now open the matching list and are marked as clickable. The subscriptions list can filter by paying subscriptions and canceled in the last 30 days.
 - Dashboard: the Sales, Orders, Unpaid and Cancelled cards now open the matching orders of the selected day. Cards you can click have a tinted background, a brand-colour border and an arrow.

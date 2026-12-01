@@ -10,6 +10,8 @@ body {
   margin: 0;
   padding: 0;
   width: 76mm;
+  /* 58 mm paper is narrower than the 80 mm layout: shrink instead of clipping. */
+  max-width: 100%;
 }
 h1 { font-size: 16px; margin: 0 0 4px; text-align: center; }
 .meta { text-align: center; margin-bottom: 8px; }
@@ -56,5 +58,7 @@ hr { border: none; border-top: 1px dashed #000; margin: 6px 0; }
 .rcpt .pay { font-size: 12px; padding-bottom: 4px; }
 .rcpt .pay hr { margin: 3px 0; }
 .rcpt .foot { text-align: center; font-size: 11px; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #000; }
+.rcpt .status-qr { text-align: center; font-size: 11px; font-weight: 700; margin-top: 8px; break-inside: avoid; }
+.rcpt .status-qr img { display: block; width: 34mm; max-width: 100%; height: auto; margin: 0 auto 2px; image-rendering: pixelated; }
 .rcpt .cut { height: 8mm; }
 `;

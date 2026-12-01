@@ -140,6 +140,7 @@ services:
       NODE_ENV: production
       PORT: '3000'
       PUBLIC_API_URL: http://api:3000
+      PUBLIC_BROWSER_API_URL: ${PUBLIC_BROWSER_API_URL:-https://api-staging.getsahtain.com}
       PUBLIC_SITE_URL: ${PUBLIC_SITE_URL}
       PUBLIC_WHATSAPP_NUMBER: ${PUBLIC_WHATSAPP_NUMBER:-}
       PUBLIC_INSTAGRAM_URL: ${PUBLIC_INSTAGRAM_URL:-}

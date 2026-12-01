@@ -15,7 +15,8 @@ import {
   paymentCashLabels,
   type MoneyFormatter,
 } from '../../../lib/money.js';
-import { renderReceiptHtml } from '../../../lib/print/receipt-html.js';
+import { orderStatusQrDataUrl } from '../../../lib/print/order-status-qr.js';
+import { renderReceiptHtml, type ReceiptPrintContext } from '../../../lib/print/receipt-html.js';
 import type { CartLine } from '../../cart/cart.types.js';
 import {
   useAddOrderItemsMutation,
@@ -358,9 +359,10 @@ export function usePosOrderDetail(input: {
     if (!receiptOrder || !input.menu) {
       return;
     }
-    const html = renderReceiptHtml({
+    const menu = input.menu;
+    const receipt: ReceiptPrintContext = {
       order: receiptOrder,
-      menu: input.menu,
+      menu,
       tableLabel,
       locale: input.locale,
       fallbackLocale: input.defaultLocale,
@@ -370,7 +372,7 @@ export function usePosOrderDetail(input: {
       labels: {
         subtotal: t('pos.totals.subtotal'),
         tax: t('pos.totals.tax'),
-        taxInclusiveSuffix: input.menu.branch.taxInclusive ? t('pos.print.taxInclSuffix') : '',
+        taxInclusiveSuffix: menu.branch.taxInclusive ? t('pos.print.taxInclSuffix') : '',
         total: t('pos.totals.total'),
         orderNumber: t('pos.result.orderNumber', { number: receiptOrder.orderNumber }),
         dineIn: t('pos.orderType.dineIn'),
@@ -381,9 +383,16 @@ export function usePosOrderDetail(input: {
         paymentMethodOther: t('pos.payment.methodOther'),
         tendered: t('pos.payment.tendered'),
         change: t('pos.payment.change'),
+        statusQrCaption: t('pos.print.statusQr'),
       },
-    });
-    openPrintWindow(t('pos.print.receiptTitle'), html, printLocaleFromUi(input.locale));
+    };
+    const title = t('pos.print.receiptTitle');
+    const printLocale = printLocaleFromUi(input.locale);
+    void orderStatusQrDataUrl(receiptOrder.publicToken, menu.branch.statusPageEnabled).then(
+      (statusQrDataUrl) => {
+        openPrintWindow(title, renderReceiptHtml({ ...receipt, statusQrDataUrl }), printLocale);
+      },
+    );
   }, [formatMinor, input, order, t, tableLabel]);
 
   const canAddItems =

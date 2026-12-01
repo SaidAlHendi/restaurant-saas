@@ -19,6 +19,7 @@ const baseMenu = {
     payBeforeSend: false,
     acceptsCard: true,
     pagerEnabled: false,
+    statusPageEnabled: false,
     supportsDineIn: true,
     supportsTakeaway: true,
   },
@@ -44,6 +45,7 @@ const baseOrder = {
   billId: null,
   customerName: 'Sara',
   pagerNumber: null,
+  publicToken: null,
   notes: null,
   subtotalMinor: 1000,
   discountMinor: 0,
@@ -180,5 +182,23 @@ describe('renderReceiptHtml', () => {
     });
     expect(doc).toContain('lang="ar"');
     expect(doc).toContain('dir="rtl"');
+  });
+
+  it('prints the status QR with its caption only when there is one', () => {
+    const base = {
+      order: baseOrder,
+      menu: baseMenu,
+      tableLabel: null,
+      locale: 'en',
+      fallbackLocale: 'en',
+      formatMinor: (m: number) => String(m),
+      cashLabels: () => ({ tendered: null, change: null }),
+      printedAt: new Date('2026-04-01T10:05:00.000Z'),
+      labels: { ...receiptLabels, statusQrCaption: 'Scan to track your order' },
+    };
+    expect(renderReceiptHtml(base)).not.toContain('status-qr');
+    const body = renderReceiptHtml({ ...base, statusQrDataUrl: 'data:image/png;base64,AAAA' });
+    expect(body).toContain('<img src="data:image/png;base64,AAAA" alt="" />');
+    expect(body).toContain('Scan to track your order');
   });
 });
