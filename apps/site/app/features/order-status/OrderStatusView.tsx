@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 
 import { Button } from '@app/ui';
 
+import { PushNotifications } from './PushNotifications.js';
 import type { useOrderStatusPage } from './use-order-status-page.js';
 
 export type OrderStatusViewProps = ReturnType<typeof useOrderStatusPage>;
@@ -16,6 +17,8 @@ export function OrderStatusView({
   order,
   soundOn,
   onEnableSound,
+  pushState,
+  onEnablePush,
 }: OrderStatusViewProps) {
   const ready = order?.ready === true;
   return (
@@ -75,8 +78,7 @@ export function OrderStatusView({
               </Button>
             ) : null}
 
-            {/* Part 2 (Web Push) puts the "Enable notifications" button here. */}
-            <div hidden data-slot="enable-notifications" />
+            <PushNotifications copy={copy.push} state={pushState} onEnable={onEnablePush} />
 
             <section className="text-start">
               <h2 className="mb-2 text-sm font-semibold">{copy.items}</h2>

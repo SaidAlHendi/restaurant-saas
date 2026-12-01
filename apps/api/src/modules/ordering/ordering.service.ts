@@ -36,6 +36,7 @@ import {
   ValidationError,
 } from '../../core/errors/app-errors';
 import { OutboxService } from '../../core/outbox/outbox.service';
+import { enqueueOrderReadyPush } from '../../core/push/push-event';
 import { computeBusinessDate } from '../../lib/business-date';
 import { isPgUniqueViolation } from '../../lib/pg-errors';
 import { newUuidV7 } from '../../lib/uuid';
@@ -557,6 +558,9 @@ export class OrderingService {
       });
 
       await this.writeOutbox(tx, ctx.orgId, branchId, orderId, eventType, updated);
+      if (body.to === 'ready') {
+        await enqueueOrderReadyPush(tx, this.outbox, { orgId: ctx.orgId, branchId, orderId });
+      }
 
       return this.loadOrderDetailInTx(tx, branchId, orderId);
     });

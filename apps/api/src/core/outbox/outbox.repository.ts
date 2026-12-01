@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, eq, isNull, lte, ne, or } from 'drizzle-orm';
 
 import { outboxEvents } from '../db/schema/infra';
 import type { WorkerDrizzleTx } from '../db/worker-db.module';
+import { PUSH_ORDER_READY_EVENT } from '../push/push-event';
 
 import { computeNextAttemptAt } from './outbox-backoff';
 import type { OutboxEventRow } from './event-publisher';
+
+/** The two queues in the table, drained independently so a slow push never delays realtime. */
+export type OutboxLane = 'realtime' | 'push';
 
 function mapRow(row: typeof outboxEvents.$inferSelect): OutboxEventRow {
   return {
@@ -22,13 +26,20 @@ function mapRow(row: typeof outboxEvents.$inferSelect): OutboxEventRow {
 
 @Injectable()
 export class OutboxRepository {
-  async lockNextUnpublished(tx: WorkerDrizzleTx, limit: number): Promise<OutboxEventRow[]> {
+  async lockNextUnpublished(
+    tx: WorkerDrizzleTx,
+    limit: number,
+    lane: OutboxLane = 'realtime',
+  ): Promise<OutboxEventRow[]> {
     const now = new Date();
     const rows = await tx
       .select()
       .from(outboxEvents)
       .where(
         and(
+          lane === 'push'
+            ? eq(outboxEvents.type, PUSH_ORDER_READY_EVENT)
+            : ne(outboxEvents.type, PUSH_ORDER_READY_EVENT),
           isNull(outboxEvents.publishedAt),
           isNull(outboxEvents.deadAt),
           or(isNull(outboxEvents.nextAttemptAt), lte(outboxEvents.nextAttemptAt, now)),

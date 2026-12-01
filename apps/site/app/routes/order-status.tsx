@@ -29,6 +29,8 @@ export function meta() {
     { title: 'Sahtain' },
     { name: 'robots', content: 'noindex, nofollow' },
     { name: 'referrer', content: 'no-referrer' },
+    { name: 'apple-mobile-web-app-capable', content: 'yes' },
+    { name: 'apple-mobile-web-app-title', content: 'Sahtain' },
   ];
 }
 

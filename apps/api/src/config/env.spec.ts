@@ -53,6 +53,18 @@ describe('loadEnv', () => {
     expect(env.CORS_ORIGINS).toBe('https://app.example.com');
   });
 
+  it('keeps push off without VAPID keys, and rejects a half-configured pair', () => {
+    resetEnvCacheForTests();
+    const blank = { VAPID_PUBLIC_KEY: '', VAPID_PRIVATE_KEY: '' };
+    expect(() =>
+      loadEnv({ ...base, APP_ROLE: 'api', ...blank, VAPID_SUBJECT: 'mailto:a@example.com' }),
+    ).not.toThrow();
+    resetEnvCacheForTests();
+    expect(() =>
+      loadEnv({ ...base, APP_ROLE: 'api', ...blank, VAPID_PUBLIC_KEY: 'a'.repeat(87) }),
+    ).toThrow(/VAPID_PRIVATE_KEY/);
+  });
+
   it('requires admin settings for the API and rejects a shared admin secret', () => {
     resetEnvCacheForTests();
     expect(() =>

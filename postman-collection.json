@@ -2071,6 +2071,96 @@
           }
         },
         {
+          "name": "Push public key",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/public/push/key",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "public",
+                "push",
+                "key"
+              ]
+            },
+            "description": "Public. 404 while push is not configured."
+          }
+        },
+        {
+          "name": "Subscribe to order ready push",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/public/orders/{{orderPublicToken}}/push-subscription",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "public",
+                "orders",
+                "{{orderPublicToken}}",
+                "push-subscription"
+              ]
+            },
+            "description": "Public. 204. Only known push service hosts, at most 5 per order, not for finished orders.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endpoint\": \"https://fcm.googleapis.com/fcm/send/example\",\n  \"keys\": {\n    \"p256dh\": \"<87 base64url characters>\",\n    \"auth\": \"<22 base64url characters>\"\n  },\n  \"locale\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Unsubscribe from order ready push",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/public/orders/{{orderPublicToken}}/push-subscription",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "public",
+                "orders",
+                "{{orderPublicToken}}",
+                "push-subscription"
+              ]
+            },
+            "description": "Public. 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endpoint\": \"https://fcm.googleapis.com/fcm/send/example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Resolve table by QR token",
           "request": {
             "method": "GET",
