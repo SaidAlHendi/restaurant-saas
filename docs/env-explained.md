@@ -24,6 +24,18 @@ Copy `.env.example` to `.env` at the repo root. Never commit real secrets.
 | `PUBLIC_BROWSER_API_URL` | `apps/site` | Optional. API address the visitor's browser polls. Set it when `PUBLIC_API_URL` is internal. Falls back to `PUBLIC_API_URL`. |
 | `CORS_ORIGINS` | API | Must include the site origin, or the page cannot poll. |
 
+## Order ready notifications (Web Push)
+
+Set on the API and the worker. Without keys, push is off: the key route answers 404 and the page shows no button. Setting one key without the other two variables stops the process at startup. The site needs no variable; it asks the API for the public key.
+
+| Variable | Meaning |
+| --- | --- |
+| `VAPID_PUBLIC_KEY` | Public half of the key pair (`npx web-push generate-vapid-keys`). Browsers subscribe with it. |
+| `VAPID_PRIVATE_KEY` | Private half. Secret; used by the worker to sign pushes. |
+| `VAPID_SUBJECT` | Contact the push services see: `mailto:support@getsahtain.com`. Never a personal address. |
+
+Changing the keys makes existing subscriptions useless.
+
 ## Paddle Billing (API)
 
 All optional. Checkout is enabled only when `PADDLE_API_KEY` **and** all three price ids are set.

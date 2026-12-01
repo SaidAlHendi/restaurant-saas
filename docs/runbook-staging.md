@@ -40,6 +40,19 @@ losing the database passwords.
 | `S3_*` | Cloudflare R2 bucket for images, section 3 |
 | `CORS_ORIGINS`, `WEB_APP_URL`, `PUBLIC_SITE_URL`, `PUBLIC_BROWSER_API_URL` | already set to the `*-staging.getsahtain.com` names |
 | Paddle, Resend, social links | optional; billing stays off while `PADDLE_API_KEY` is empty |
+| `VAPID_*` | order ready notifications, below; push stays off while the keys are empty |
+
+### Order ready notifications (Web Push)
+
+Generate the key pair once, on any machine with Node, and put both halves in `staging.env`:
+
+```
+npx web-push generate-vapid-keys
+```
+
+`VAPID_SUBJECT` is `mailto:support@getsahtain.com` (that mailbox must receive mail). Keep the keys: new ones
+make existing subscriptions useless. Then `./infra/staging/deploy.sh update`. Phones need the site and API
+on HTTPS, which the tunnel gives.
 
 ## 2. Cloudflare Tunnel (dashboard)
 

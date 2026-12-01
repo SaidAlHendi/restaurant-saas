@@ -32,6 +32,7 @@ export const SEED_COVERAGE: Record<string, SeedCoverageEntry> = {
   payment_items: { skipped: 'only written when a bill payment covers chosen items' },
   pos_devices: { skipped: 'runtime only (an owner links a device with a pairing code)' },
   order_events: 'seeded',
+  push_subscriptions: { skipped: 'runtime only (a customer phone subscribes to a live order)' },
   outbox_events: {
     skipped: 'written by order commands; KDS loads active orders over HTTP',
   },

@@ -58,6 +58,7 @@ apps/api/
       identity/ tenancy/ catalog/ ordering/ kitchen/ reporting/ billing/ notifications/ admin/ public-menu/
     jobs/                      # imported only by WorkerModule
       outbox-publisher.job.ts  # interval (OUTBOX_PUBLISHER_INTERVAL_MS) -> OutboxPublisherService
+      push-sender.job.ts       # drains the push lane of the outbox; hourly subscription cleanup
       aggregate-sales.job.ts   # recompute daily/hourly aggregates per (branch, business_date)
       queue.module.ts          # pg-boss to start (swappable for @nestjs/bullmq)
     lib/                       # pure helpers, no Nest/DB: money.ts, business-date.ts, uuid.ts (v7)
@@ -87,7 +88,9 @@ apps/api/
 - **`app_worker`** (see `infra/postgres/init/01-roles.sql`): separate login used only by `WorkerModule`
   (`DATABASE_WORKER_URL`). Can `SELECT`/`UPDATE` `outbox_events` via policy `outbox_events_worker`; cannot
   read tenant operational tables such as `orders`. API runtime (`app_user`) may `INSERT` outbox rows in the
-  same transaction as order writes but cannot read or update them.
+  same transaction as order writes but cannot read or update them. For Web Push it also reaches
+  `push_subscriptions` (select, set `notified_at`, delete) and two functions: `push_order_context`
+  (status, token and numbers of one order) and `push_purge_finished`.
 - `public-menu` module resolves `orgId` from the slug, read-only, no auth; responses are cacheable.
 - **Platform admin plane (`/v1/admin/*`, `modules/admin`)** is a separate identity plane, not a tenant role:
   - Own tables `admin_users`, `admin_sessions`, `audit_logs` (no RLS; `app_user` and `app_worker` have no
@@ -132,6 +135,17 @@ apps/api/
   the row is marked dead (`dead_at` set, `published_at` stays NULL, error retained). Overlapping publisher ticks are prevented via chained `setTimeout`.
   On shutdown, the publisher job awaits the in-flight tick up to `OUTBOX_SHUTDOWN_TIMEOUT_MS` (default 10s) before the worker pool closes.
 - Clients treat events as hints and refetch on reconnect.
+
+## Web Push (order ready)
+- Marking an order `ready` writes a second outbox row, `push.order_ready`, only when a browser is waiting.
+  The realtime publisher skips that type; `PushSenderJob` drains it on its own timer with the same retry,
+  backoff and dead-letter rules, so a slow push service never delays or repeats kitchen events.
+- `PushSenderService` sends one push per subscription without `notified_at` (TTL 1 h, urgency high) and sets
+  it after each success. 404/410 and other 4xx delete the subscription; 408, 429, 5xx and network errors
+  keep it and fail the row, so only those are retried. A crash between send and mark can repeat one push,
+  which replaces the first on screen (same tag).
+- Nothing is sent when the order is no longer `ready` by the time the row is handled. Going back to the
+  kitchen and ready again sends again; `completed` → `ready` (undo or reopen) does not.
 
 ## Observability
 - nestjs-pino JSON logs with `reqId`, `orgId`, `userId`, `deviceId`; redact auth headers, passwords, PINs.

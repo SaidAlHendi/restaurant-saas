@@ -5,6 +5,7 @@ import type { OrderStatusLoaderData } from '../../lib/order-status-loader.server
 import { ORDER_STATUS_COPY } from './content.js';
 import { isFinalStatus, itemName, pickupDisplayNumber, stepStates } from './order-status.utils.js';
 import { useOrderStatusPoll } from './use-order-status-poll.js';
+import { usePushNotifications } from './use-push-notifications.js';
 import { useReadyAlerts } from './use-ready-alerts.js';
 
 export function useOrderStatusPage(data: OrderStatusLoaderData, locale: LandingLocale) {
@@ -19,6 +20,11 @@ export function useOrderStatusPage(data: OrderStatusLoaderData, locale: LandingL
   // A link that stopped working beats whatever was last on screen.
   const dead = data.problem ?? (problem === 'offline' ? null : problem);
   const states = order === null ? null : stepStates(order.status);
+  const push = usePushNotifications({
+    orderUrl: data.pollUrl,
+    locale,
+    active: dead === null && order !== null && !isFinalStatus(order.status),
+  });
 
   return {
     copy,
@@ -45,5 +51,7 @@ export function useOrderStatusPage(data: OrderStatusLoaderData, locale: LandingL
           },
     soundOn: alerts.soundOn,
     onEnableSound: alerts.enableSound,
+    pushState: push.state,
+    onEnablePush: push.enable,
   };
 }

@@ -4,6 +4,9 @@
  */
 export const PUBLIC_ORDER_RATE_LIMIT = { limit: 600, ttl: 60_000 } as const;
 
+/** Subscribing is rare: a few calls per guest, even with a full room on one Wi-Fi. */
+export const PUBLIC_PUSH_RATE_LIMIT = { limit: 120, ttl: 60_000 } as const;
+
 /**
  * The visitor's address. Behind Cloudflare `req.ip` is the proxy, so every guest would share one
  * bucket; `cf-connecting-ip` is trustworthy only while the API takes traffic from Cloudflare alone.

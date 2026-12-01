@@ -11,6 +11,15 @@ export type OrderStatusCopy = {
     'awaiting_payment' | 'received' | 'preparing' | 'ready' | 'completed' | 'cancelled',
     string
   >;
+  push: {
+    enable: string;
+    enabled: string;
+    blocked: string;
+    error: string;
+    iosTitle: string;
+    iosSteps: readonly [string, string];
+    iosAfter: string;
+  };
   enableSound: string;
   soundOn: string;
   offline: string;
@@ -36,6 +45,17 @@ export const ORDER_STATUS_COPY: Record<LandingLocale, OrderStatusCopy> = {
       completed: 'Picked up. Enjoy!',
       cancelled: 'This order was cancelled. Please ask the staff.',
     },
+    push: {
+      enable: 'Enable notifications',
+      enabled: 'Notifications are on. We will tell you when your order is ready.',
+      blocked:
+        'Notifications are blocked. To turn them on, allow notifications for this site in your browser settings, then come back to this page.',
+      error: 'Could not turn on notifications. Please try again.',
+      iosTitle: 'Get a notification on your iPhone',
+      iosSteps: ['Tap the Share button in Safari.', 'Choose “Add to Home Screen”.'],
+      iosAfter:
+        'Then open Sahtain from your Home Screen and tap “Enable notifications” there. This has to be done in that app, not here in Safari.',
+    },
     enableSound: 'Enable sound',
     soundOn: 'Sound is on',
     offline: 'No connection. Trying again…',
@@ -58,6 +78,17 @@ export const ORDER_STATUS_COPY: Record<LandingLocale, OrderStatusCopy> = {
       ready: 'طلبك جاهز!',
       completed: 'تم تسليم الطلب. بالهناء والشفاء!',
       cancelled: 'أُلغي هذا الطلب. يرجى مراجعة الموظفين.',
+    },
+    push: {
+      enable: 'تفعيل الإشعارات',
+      enabled: 'الإشعارات مفعّلة. سنخبرك عندما يصبح طلبك جاهزاً.',
+      blocked:
+        'الإشعارات محظورة. لتفعيلها، اسمح بالإشعارات لهذا الموقع من إعدادات المتصفح ثم عد إلى هذه الصفحة.',
+      error: 'تعذّر تفعيل الإشعارات. حاول مرة أخرى.',
+      iosTitle: 'احصل على إشعار على الآيفون',
+      iosSteps: ['اضغط على زر المشاركة في Safari.', 'اختر «إضافة إلى الشاشة الرئيسية».'],
+      iosAfter:
+        'بعدها افتح «Sahtain» من الشاشة الرئيسية واضغط على «تفعيل الإشعارات» هناك. يجب أن يتم ذلك داخل ذلك التطبيق وليس هنا في Safari.',
     },
     enableSound: 'تفعيل الصوت',
     soundOn: 'الصوت مفعّل',
