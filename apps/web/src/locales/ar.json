@@ -460,6 +460,8 @@
       "searchPlaceholder": "ابحث بالاسم أو البريد",
       "allRoles": "كل الأدوار",
       "filterRole": "تصفية حسب الدور",
+      "allBranchesFilter": "كل الفروع",
+      "filterBranch": "تصفية حسب الفرع",
       "actions": "إجراءات",
       "disable": "تعطيل",
       "enable": "تفعيل",
