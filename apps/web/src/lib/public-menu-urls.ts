@@ -23,3 +23,7 @@ export function buildPublicMenuUrl(
 export function buildPublicTableUrl(token: string): string {
   return `${publicSiteBaseUrl()}/t/${encodeURIComponent(token)}`;
 }
+
+export function buildOrderStatusUrl(token: string): string {
+  return `${publicSiteBaseUrl()}/o/${encodeURIComponent(token)}`;
+}

@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import { Inject, Injectable } from '@nestjs/common';
 
 import {
@@ -225,6 +227,7 @@ export class OrderingService {
         billId,
         customerName: body.customerName ?? null,
         pagerNumber: body.pagerNumber ?? null,
+        publicToken: randomBytes(16).toString('base64url'),
         notes: body.notes ?? null,
         subtotalMinor: totals.subtotalMinor,
         discountMinor: totals.discountMinor,

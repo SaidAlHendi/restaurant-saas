@@ -150,6 +150,8 @@ export const orders = pgTable(
     billId: uuid('bill_id'),
     customerName: text('customer_name'),
     pagerNumber: integer('pager_number'),
+    /** Secret in the customer's order-status link. Null on orders older than the feature. */
+    publicToken: text('public_token'),
     notes: text('notes'),
     subtotalMinor: bigint('subtotal_minor', { mode: 'number' }).notNull(),
     discountMinor: bigint('discount_minor', { mode: 'number' }).notNull().default(0),

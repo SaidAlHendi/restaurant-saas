@@ -15,6 +15,7 @@ import {
 
 import { NotFoundPage } from './features/landing/components/NotFoundPage.js';
 import { getSocialLinks, getWhatsappNumber } from './lib/env.server.js';
+import { isLandingLocale, negotiateLocale } from './lib/locale.js';
 import type { RootLoaderData } from './lib/root-data.js';
 
 export const links = () => [
@@ -26,7 +27,16 @@ export const links = () => [
 export function loader({ request }: { request: Request }) {
   const url = new URL(request.url);
   const segment = url.pathname.split('/').filter(Boolean)[0];
-  const locale = segment === 'ar' || segment === 'en' ? segment : 'en';
+  // `/o/:token` has no language in its path: it follows the phone, or the `?lang=` switch.
+  const asked = url.searchParams.get('lang');
+  const locale =
+    segment === 'o'
+      ? isLandingLocale(asked)
+        ? asked
+        : negotiateLocale(request.headers.get('accept-language'))
+      : segment === 'ar' || segment === 'en'
+        ? segment
+        : 'en';
   return {
     locale,
     dir: locale === 'ar' ? 'rtl' : 'ltr',

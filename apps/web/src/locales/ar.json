@@ -834,6 +834,7 @@
       "pinDigits": "الرمز السري، {{count}} أرقام"
     },
     "print": {
+      "statusQr": "امسح الرمز لتتبع طلبك",
       "receipt": "فاتورة",
       "kitchen": "تذكرة المطبخ",
       "receiptTitle": "فاتورة",
@@ -1338,6 +1339,7 @@
       "roles.custom": "أدوار مخصّصة",
       "ordering.table_qr": "الطلب من الطاولة",
       "ordering.pager": "أرقام الاستلام وشاشة «جاهز»",
+      "ordering.status_page": "صفحة تتبع الطلب للزبون (رمز QR على الإيصال)",
       "api.access": "الوصول عبر API"
     },
     "limits": {

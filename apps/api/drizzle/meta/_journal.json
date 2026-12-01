@@ -211,6 +211,13 @@
       "when": 1759682000000,
       "tag": "0030_admin_catalog_read",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1759683000000,
+      "tag": "0031_order_public_token",
+      "breakpoints": true
     }
   ]
 }

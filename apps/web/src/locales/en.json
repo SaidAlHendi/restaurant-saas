@@ -818,6 +818,7 @@
       "pinDigits": "PIN, {{count}} digits"
     },
     "print": {
+      "statusQr": "Scan to track your order",
       "receipt": "Receipt",
       "kitchen": "Kitchen ticket",
       "receiptTitle": "Receipt",
@@ -1279,6 +1280,7 @@
       "roles.custom": "Custom roles",
       "ordering.table_qr": "Order from the table",
       "ordering.pager": "Pickup numbers and \"Ready\" screen",
+      "ordering.status_page": "Customer order status page (QR on receipts)",
       "api.access": "API access"
     },
     "limits": {

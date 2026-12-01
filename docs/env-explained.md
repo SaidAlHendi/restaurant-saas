@@ -15,6 +15,15 @@ Copy `.env.example` to `.env` at the repo root. Never commit real secrets.
 | `JWT_ADMIN_SECRET` | Min 32 characters, must differ from `JWT_ACCESS_SECRET`; signs admin tokens (`JWT_ADMIN_TTL`, default 10m) |
 | `WEB_APP_URL` | Invite links |
 
+## Order status page and receipt QR
+
+| Variable | Used by | Meaning |
+| --- | --- | --- |
+| `VITE_PUBLIC_SITE_URL` | `apps/web` (build time) | Site origin printed in the receipt QR (`<origin>/o/<token>`). |
+| `PUBLIC_API_URL` | `apps/site` (server) | API address for server rendering. |
+| `PUBLIC_BROWSER_API_URL` | `apps/site` | Optional. API address the visitor's browser polls. Set it when `PUBLIC_API_URL` is internal. Falls back to `PUBLIC_API_URL`. |
+| `CORS_ORIGINS` | API | Must include the site origin, or the page cannot poll. |
+
 ## Paddle Billing (API)
 
 All optional. Checkout is enabled only when `PADDLE_API_KEY` **and** all three price ids are set.

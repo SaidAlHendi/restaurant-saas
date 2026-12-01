@@ -40,6 +40,7 @@ function order(items: OrderItem[]) {
     tableId: null,
     customerName: null,
     pagerNumber: null,
+    publicToken: null,
     notes: null,
     version: 1,
     placedAt: null,
