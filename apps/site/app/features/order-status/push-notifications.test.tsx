@@ -18,6 +18,7 @@ const register = vi.fn();
 const notification = { permission: 'default' as NotificationPermission, requestPermission };
 
 const browserSubscription = {
+  endpoint: 'https://fcm.googleapis.com/fcm/send/1',
   options: { applicationServerKey: new Uint8Array([1, 2, 3]).buffer },
   toJSON: () => ({
     endpoint: 'https://fcm.googleapis.com/fcm/send/1',
@@ -42,7 +43,15 @@ const userAgent = (value: string) => vi.spyOn(navigator, 'userAgent', 'get').moc
 
 function Control({ active = true }: { active?: boolean }) {
   const push = usePushNotifications({ orderUrl: ORDER_URL, locale: 'ar', active });
-  return <PushNotifications copy={copy} state={push.state} onEnable={push.enable} />;
+  return (
+    <PushNotifications
+      copy={copy}
+      state={push.state}
+      onEnable={push.enable}
+      onDisable={push.disable}
+      disableFailed={push.disableFailed}
+    />
+  );
 }
 
 async function show(active?: boolean) {
@@ -137,6 +146,73 @@ describe('enable notifications', () => {
     expect(subscribe).toHaveBeenCalledTimes(1);
   });
 
+  it('does not tell the server again when the tab comes back', async () => {
+    withPush();
+    await show();
+    await tap();
+    expect(posts()).toHaveLength(1);
+    // The browser now remembers the answer.
+    notification.permission = 'granted';
+    for (let i = 0; i < 3; i += 1) {
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    }
+    expect(posts()).toHaveLength(1);
+    expect(screen.getByText(copy.enabled)).toBeInTheDocument();
+  });
+
+  it('turns notifications off for this order only, and offers to turn them on again', async () => {
+    withPush();
+    getSubscription.mockResolvedValue(browserSubscription);
+    fetchMock.mockImplementation((_input, init) =>
+      Promise.resolve(
+        init?.method === 'POST' || init?.method === 'DELETE'
+          ? new Response(null, { status: 204 })
+          : new Response(JSON.stringify({ publicKey: PUBLIC_KEY }), { status: 200 }),
+      ),
+    );
+    await show();
+    await tap();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: copy.disable }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const deletes = fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE');
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0]?.[0]).toBe(`${ORDER_URL}/push-subscription`);
+    expect(JSON.parse(deletes[0]?.[1]?.body as string)).toEqual({
+      endpoint: 'https://fcm.googleapis.com/fcm/send/1',
+    });
+    // The phone's own subscription stays: another order may use it.
+    expect(browserSubscription.unsubscribe).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: copy.enable })).toBeInTheDocument();
+    expect(window.localStorage.getItem(`sahtain.push:${ORDER_URL}`)).toBeNull();
+  });
+
+  it('says so when turning off fails, and stays on', async () => {
+    withPush();
+    getSubscription.mockResolvedValue(browserSubscription);
+    fetchMock.mockImplementation((_input, init) =>
+      Promise.resolve(
+        init?.method === 'DELETE'
+          ? new Response(null, { status: 500 })
+          : init?.method === 'POST'
+            ? new Response(null, { status: 204 })
+            : new Response(JSON.stringify({ publicKey: PUBLIC_KEY }), { status: 200 }),
+      ),
+    );
+    await show();
+    await tap();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: copy.disable }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(copy.disableError);
+    expect(screen.getByText(copy.enabled)).toBeInTheDocument();
+  });
+
   it('explains how to unblock, before and after asking', async () => {
     withPush();
     requestPermission.mockResolvedValue('denied');
@@ -166,6 +242,18 @@ describe('enable notifications', () => {
     );
     await show();
     expect(screen.getByText(copy.iosSteps[0])).toBeInTheDocument();
+    expect(screen.getByText(copy.iosAfter)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it.each([
+    ['Chrome', 'CriOS/120.0.0.0'],
+    ['Firefox', 'FxiOS/120.0'],
+  ])('guides an iPhone %s user to the Home Screen too', async (_name, token) => {
+    userAgent(
+      `Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${token} Mobile/15E148 Safari/604.1`,
+    );
+    await show();
     expect(screen.getByText(copy.iosAfter)).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
   });

@@ -4,19 +4,19 @@ export function pushSupported(): boolean {
 }
 
 /**
- * Safari on an iPhone or iPad, opened as a normal tab: push works only once the page is on the Home
- * Screen. An iPad asks for the desktop site, so it is told apart from a Mac by its touch screen.
+ * An iPhone or iPad browser (Safari, Chrome, Firefox, Edge) in a normal tab: push works only once
+ * the page is on the Home Screen. An iPad asks for the desktop site, so it is told apart from a Mac
+ * by its touch screen.
  */
 export function needsIosInstall(): boolean {
   const ua = navigator.userAgent;
   const ios =
     /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
-  const safari = ua.includes('Safari') && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
   const installed =
     (navigator as Navigator & { standalone?: boolean }).standalone === true ||
     (typeof window.matchMedia === 'function' &&
       window.matchMedia('(display-mode: standalone)').matches);
-  return ios && safari && !installed;
+  return ios && !installed;
 }
 
 export function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {

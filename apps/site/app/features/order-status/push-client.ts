@@ -30,6 +30,27 @@ function hasKey(subscription: PushSubscription, key: Uint8Array): boolean {
 }
 
 /**
+ * Stops notifications for this order. The browser's own subscription stays, because other orders on
+ * this phone may use it; the server just forgets it for this order.
+ */
+export async function unsubscribeFromOrder(orderUrl: string): Promise<void> {
+  const { pushManager } = await navigator.serviceWorker.ready;
+  const subscription = await pushManager.getSubscription();
+  if (!subscription) {
+    return;
+  }
+  const res = await fetch(`${orderUrl}/push-subscription`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    referrerPolicy: 'no-referrer',
+    body: JSON.stringify({ endpoint: subscription.endpoint }),
+  });
+  if (!res.ok) {
+    throw new Error(`unsubscribe failed: ${String(res.status)}`);
+  }
+}
+
+/**
  * Subscribes this browser and tells the API to notify it about this order. Safe to repeat: the
  * browser keeps one subscription and the API keeps one row for it.
  */
