@@ -8,7 +8,7 @@ import { withOrg } from '../../core/db/with-org';
 import { GoneError, NotFoundError } from '../../core/errors/app-errors';
 import { EntitlementsService } from '../billing/entitlements.service';
 
-import { publicOrderStatus } from './public-order.mapper';
+import { PUBLIC_ORDER_FINAL_TTL_MS, publicOrderStatus } from './public-order.mapper';
 import { PublicOrderRepository } from './public-order.repository';
 
 @Injectable()
@@ -39,6 +39,13 @@ export class PublicOrderService {
       const order = await this.repo.findOrder(tx, orgId, resolved.order_id);
       if (!order) {
         throw new NotFoundError();
+      }
+      // A finished order's link stops working after a day, so an old receipt shows nothing.
+      if (['completed', 'cancelled', 'refunded'].includes(order.status)) {
+        const finishedAt = order.completedAt ?? order.cancelledAt ?? order.updatedAt;
+        if (this.clock.now().getTime() - finishedAt.getTime() > PUBLIC_ORDER_FINAL_TTL_MS) {
+          throw new NotFoundError();
+        }
       }
       const items = await this.repo.listItems(tx, orgId, resolved.order_id);
       return {

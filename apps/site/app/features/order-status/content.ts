@@ -7,7 +7,10 @@ export type OrderStatusCopy = {
   items: string;
   steps: readonly [string, string, string, string];
   stepsLabel: string;
-  headline: Record<'received' | 'preparing' | 'ready' | 'completed' | 'cancelled', string>;
+  headline: Record<
+    'awaiting_payment' | 'received' | 'preparing' | 'ready' | 'completed' | 'cancelled',
+    string
+  >;
   enableSound: string;
   soundOn: string;
   offline: string;
@@ -26,6 +29,7 @@ export const ORDER_STATUS_COPY: Record<LandingLocale, OrderStatusCopy> = {
     steps: ['Received', 'Preparing', 'Ready', 'Picked up'],
     stepsLabel: 'Order progress',
     headline: {
+      awaiting_payment: 'Waiting for payment at the counter',
       received: 'We have your order',
       preparing: 'Your order is being prepared',
       ready: 'Your order is ready!',
@@ -48,6 +52,7 @@ export const ORDER_STATUS_COPY: Record<LandingLocale, OrderStatusCopy> = {
     steps: ['تم الاستلام', 'قيد التحضير', 'جاهز', 'تم التسليم'],
     stepsLabel: 'مراحل الطلب',
     headline: {
+      awaiting_payment: 'بانتظار الدفع عند الكاشير',
       received: 'وصلنا طلبك',
       preparing: 'طلبك قيد التحضير',
       ready: 'طلبك جاهز!',

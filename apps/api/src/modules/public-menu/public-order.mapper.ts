@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { OrderStatus, PublicOrderPayload, PublicOrderStatus } from '@app/shared';
 
 const PUBLIC_STATUS: Record<OrderStatus, PublicOrderStatus> = {
-  draft: 'received',
+  draft: 'awaiting_payment',
   placed: 'received',
   preparing: 'preparing',
   ready: 'ready',
@@ -11,6 +11,9 @@ const PUBLIC_STATUS: Record<OrderStatus, PublicOrderStatus> = {
   cancelled: 'cancelled',
   refunded: 'cancelled',
 };
+
+/** The link stops working this long after the order is completed or cancelled. */
+export const PUBLIC_ORDER_FINAL_TTL_MS = 24 * 60 * 60 * 1000;
 
 export function publicOrderStatus(status: OrderStatus): PublicOrderStatus {
   return PUBLIC_STATUS[status];

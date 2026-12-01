@@ -81,6 +81,20 @@ describe('Public order status (e2e)', () => {
     expect(second.publicToken).not.toBe(first.publicToken);
   });
 
+  it('says awaiting payment for a draft order', async () => {
+    const order = await placeOrder();
+    const repo = app.get(PublicOrderRepository);
+    const real = await withOrg(app.get<DrizzleDb>(DRIZZLE), order.orgId, (tx) =>
+      repo.findOrder(tx, order.orgId, order.id),
+    );
+    if (!real) {
+      throw new Error('order not found');
+    }
+    jest.spyOn(repo, 'findOrder').mockResolvedValueOnce({ ...real, status: 'draft' });
+    expect((await read(order.publicToken)).body).toMatchObject({ status: 'awaiting_payment' });
+    jest.restoreAllMocks();
+  });
+
   it('shows the status without login and follows the order', async () => {
     const order = await placeOrder(17);
     const res = await read(order.publicToken);
@@ -179,6 +193,29 @@ describe('Public order status (e2e)', () => {
       expect((await read(order.publicToken)).status).toBe(410);
       spy.mockRestore();
     }
+  });
+
+  it('stops working a day after the order is finished', async () => {
+    const order = await placeOrder();
+    const repo = app.get(PublicOrderRepository);
+    const real = await withOrg(app.get<DrizzleDb>(DRIZZLE), order.orgId, (tx) =>
+      repo.findOrder(tx, order.orgId, order.id),
+    );
+    if (!real) {
+      throw new Error('order not found');
+    }
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+    const spy = jest.spyOn(repo, 'findOrder');
+    spy.mockResolvedValueOnce({ ...real, status: 'completed', completedAt: hoursAgo(23) });
+    expect((await read(order.publicToken)).status).toBe(200);
+    spy.mockResolvedValueOnce({ ...real, status: 'completed', completedAt: hoursAgo(25) });
+    expect((await read(order.publicToken)).status).toBe(404);
+    spy.mockResolvedValueOnce({ ...real, status: 'cancelled', cancelledAt: hoursAgo(25) });
+    expect((await read(order.publicToken)).status).toBe(404);
+    // An open order never expires, however old it is.
+    spy.mockResolvedValueOnce({ ...real, status: 'preparing', updatedAt: hoursAgo(72) });
+    expect((await read(order.publicToken)).status).toBe(200);
+    spy.mockRestore();
   });
 
   it('is 404 when the plan does not include the status page', async () => {

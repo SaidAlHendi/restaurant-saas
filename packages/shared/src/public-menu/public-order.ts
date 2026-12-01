@@ -5,8 +5,9 @@ import { localizedTextInputSchema } from '../i18n/localized-text.js';
 /** The secret in a customer's order-status address (base64url, at least 128 random bits). */
 export const publicOrderTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{22,64}$/);
 
-/** What the customer sees: kitchen states folded into five. */
+/** What the customer sees: kitchen states folded into six. */
 export const publicOrderStatusSchema = z.enum([
+  'awaiting_payment',
   'received',
   'preparing',
   'ready',

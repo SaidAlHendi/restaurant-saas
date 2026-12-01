@@ -116,6 +116,12 @@ describe('order status page', () => {
     expect(screen.queryByRole('list', { name: 'Order progress' })).toBeNull();
   });
 
+  it('says an unpaid order is waiting for payment, without progress', () => {
+    show(withStatus('awaiting_payment'));
+    expect(screen.getByText(ORDER_STATUS_COPY.en.headline.awaiting_payment)).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Order progress' })).toBeNull();
+  });
+
   it.each(['notFound', 'unavailable'] as const)('explains a %s link', (problem) => {
     show(loaded({ order: null, etag: null, problem }));
     expect(screen.getByRole('status')).toHaveTextContent(ORDER_STATUS_COPY.en[problem]);

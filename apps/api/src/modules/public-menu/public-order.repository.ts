@@ -31,6 +31,9 @@ export class PublicOrderRepository {
         status: orders.status,
         orderNumber: orders.orderNumber,
         pagerNumber: orders.pagerNumber,
+        completedAt: orders.completedAt,
+        cancelledAt: orders.cancelledAt,
+        updatedAt: orders.updatedAt,
         branchName: branches.name,
       })
       .from(orders)
