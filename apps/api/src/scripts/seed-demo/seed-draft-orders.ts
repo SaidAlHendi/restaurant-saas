@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import { and, eq, sql } from 'drizzle-orm';
 
 import type { DrizzleDb } from '../../core/db/db.module';
@@ -85,6 +87,7 @@ export async function seedTodayDraftOrders(
           paymentStatus: 'unpaid',
           tableId: null,
           customerName: `Draft demo ${String(orderNumber)}`,
+          publicToken: randomBytes(16).toString('base64url'),
           notes: null,
           subtotalMinor: lineTotal,
           discountMinor: 0,

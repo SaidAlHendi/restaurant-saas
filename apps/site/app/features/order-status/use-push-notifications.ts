@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { fetchPushKey, subscribeToOrder } from './push-client.js';
+import { fetchPushKey, subscribeToOrder, unsubscribeFromOrder } from './push-client.js';
 import { needsIosInstall, pushSupported } from './push-support.js';
 
 export type PushState =
@@ -25,6 +25,14 @@ function rememberEnabled(orderUrl: string): void {
   }
 }
 
+function forgetEnabled(orderUrl: string): void {
+  try {
+    window.localStorage.removeItem(storageKey(orderUrl));
+  } catch {
+    // Nothing was stored.
+  }
+}
+
 /**
  * State of the "Enable notifications" control. Starts hidden, so the server render and browsers
  * without push show nothing.
@@ -38,10 +46,13 @@ export function usePushNotifications({
   locale: 'ar' | 'en';
   /** False once there is nothing left to announce. */
   active: boolean;
-}): { state: PushState; enable: () => void } {
+}): { state: PushState; enable: () => void; disable: () => void; disableFailed: boolean } {
   const [state, setState] = useState<PushState>('hidden');
   const keyRef = useRef<string | null>(null);
   const busyRef = useRef(false);
+  /** The server already has this browser for this order, so a tab focus need not say it again. */
+  const syncedRef = useRef(false);
+  const [disableFailed, setDisableFailed] = useState(false);
 
   useEffect(() => {
     if (!active) {
@@ -67,8 +78,12 @@ export function usePushNotifications({
       if (Notification.permission !== 'granted' || !wasEnabled(orderUrl)) {
         return 'ready';
       }
-      // Sent again on each visit, in case the server dropped it or the language changed.
-      await subscribeToOrder(orderUrl, key, locale);
+      // Sent again on each visit, in case the server dropped it or the language changed. Once per
+      // page load is enough: coming back to the tab does not repeat it.
+      if (!syncedRef.current) {
+        await subscribeToOrder(orderUrl, key, locale);
+        syncedRef.current = true;
+      }
       return 'enabled';
     };
     const refresh = (): void => {
@@ -107,6 +122,7 @@ export function usePushNotifications({
         return permission === 'denied' ? 'blocked' : 'ready';
       }
       await subscribeToOrder(orderUrl, key, locale);
+      syncedRef.current = true;
       rememberEnabled(orderUrl);
       return 'enabled';
     };
@@ -118,5 +134,25 @@ export function usePushNotifications({
       });
   }, [locale, orderUrl]);
 
-  return { state: active ? state : 'hidden', enable };
+  const disable = useCallback(() => {
+    if (busyRef.current) {
+      return;
+    }
+    busyRef.current = true;
+    setDisableFailed(false);
+    void unsubscribeFromOrder(orderUrl)
+      .then(() => {
+        forgetEnabled(orderUrl);
+        syncedRef.current = false;
+        setState('ready');
+      })
+      .catch(() => {
+        setDisableFailed(true);
+      })
+      .finally(() => {
+        busyRef.current = false;
+      });
+  }, [orderUrl]);
+
+  return { state: active ? state : 'hidden', enable, disable, disableFailed };
 }
