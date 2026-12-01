@@ -24,6 +24,7 @@ export type OrderDetailsBodyLabels = {
   approvedBy: string;
   reason: string;
   each: string;
+  basePrice: string;
   voidItem: string;
 };
 
@@ -80,6 +81,11 @@ export function OrderDetailsBodyView({ model, labels, className }: OrderDetailsB
                           </p>
                           {item.modifiers.length > 0 ? (
                             <ul className="text-muted-foreground text-xs">
+                              {item.basePrice ? (
+                                <li>
+                                  {labels.basePrice} <span className="tabular-nums">{item.basePrice}</span>
+                                </li>
+                              ) : null}
                               {item.modifiers.map((m) => (
                                 <li key={m.id}>
                                   + {m.name}

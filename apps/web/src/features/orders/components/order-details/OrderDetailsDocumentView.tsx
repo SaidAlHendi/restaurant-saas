@@ -122,6 +122,11 @@ export function OrderDetailsDocumentView({ model, labels, timelineLoading, actio
                           right={<span className={item.voided ? 'line-through' : ''}>{item.lineTotal}</span>}
                         />
                         <div className="ps-6 text-sm">
+                          {item.basePrice ? (
+                            <p className="text-muted-foreground">
+                              {labels.basePrice} <span className="tabular-nums">{item.basePrice}</span>
+                            </p>
+                          ) : null}
                           {item.modifiers.map((m) => (
                             <p key={m.id} className="text-muted-foreground">
                               + {m.name}

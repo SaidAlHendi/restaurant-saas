@@ -7,10 +7,14 @@ import {
   DialogHeader,
   DialogTitle,
   Label,
-  MoneyInput,
 } from '@app/ui';
 
+import { DeleteIcon, PrinterIcon } from 'lucide-react';
+
+import type { NumpadKey } from '../pos-payment.utils.js';
 import type { usePosPaymentDialog } from '../hooks/use-pos-payment-dialog.js';
+
+const NUMPAD_KEYS: readonly NumpadKey[] = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
 
 type PaymentVm = ReturnType<typeof usePosPaymentDialog>;
 
@@ -22,16 +26,17 @@ export function PosPaymentDialogView(props: PosPaymentDialogViewProps) {
     close,
     method,
     setMethod,
-    tenderedMinor,
+    tenderedText,
     setTenderedMinor,
+    pressKey,
+    currencySymbol,
+    canPrint,
     quickAmounts,
     changeLabel,
     dueLabel,
     canSubmit,
     submitting,
     submit,
-    currency,
-    uiLocale,
     labels,
     showCard,
   } = props;
@@ -45,7 +50,7 @@ export function PosPaymentDialogView(props: PosPaymentDialogViewProps) {
         }
       }}
     >
-      <DialogContent size="sm">
+      <DialogContent size="md">
         <DialogHeader>
           <DialogTitle>{labels.title}</DialogTitle>
         </DialogHeader>
@@ -81,15 +86,30 @@ export function PosPaymentDialogView(props: PosPaymentDialogViewProps) {
           {method === 'cash' ? (
             <div className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="pos-tendered">{labels.tendered}</Label>
-                <MoneyInput
-                  id="pos-tendered"
-                  currency={currency}
-                  locale={uiLocale}
-                  size="touch"
-                  value={tenderedMinor}
-                  onValueChange={setTenderedMinor}
-                />
+                <Label id="pos-tendered-label">{labels.tendered}</Label>
+                {/* Display only: the cashier enters the amount on the keypad below, so no on-screen keyboard opens. */}
+                <div
+                  role="status"
+                  aria-labelledby="pos-tendered-label"
+                  dir="ltr"
+                  className="bg-background flex h-16 items-center rounded-md border px-4 text-3xl font-semibold tabular-nums"
+                >
+                  <span className="text-muted-foreground me-2 text-xl font-normal">{currencySymbol}</span>
+                  <span className={tenderedText === '' ? 'text-muted-foreground' : ''}>
+                    {tenderedText === '' ? '0' : tenderedText}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="ms-auto"
+                    onClick={() => {
+                      pressKey('clear');
+                    }}
+                  >
+                    {labels.clear}
+                  </Button>
+                </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 {quickAmounts.map((amount) => (
@@ -107,9 +127,25 @@ export function PosPaymentDialogView(props: PosPaymentDialogViewProps) {
                   </Button>
                 ))}
               </div>
+              <div className="grid grid-cols-3 gap-2" dir="ltr">
+                {NUMPAD_KEYS.map((key) => (
+                  <Button
+                    key={key}
+                    type="button"
+                    variant={key === 'back' ? 'outline' : 'secondary'}
+                    className="h-14 text-xl"
+                    aria-label={key === 'back' ? labels.backspace : undefined}
+                    onClick={() => {
+                      pressKey(key);
+                    }}
+                  >
+                    {key === 'back' ? <DeleteIcon aria-hidden /> : key}
+                  </Button>
+                ))}
+              </div>
               {changeLabel ? (
-                <p className="text-sm">
-                  {labels.change}: <span className="font-semibold tabular-nums">{changeLabel}</span>
+                <p className="text-base">
+                  {labels.change}: <span className="text-lg font-semibold tabular-nums">{changeLabel}</span>
                 </p>
               ) : null}
             </div>
@@ -140,11 +176,25 @@ export function PosPaymentDialogView(props: PosPaymentDialogViewProps) {
             disabled={!canSubmit}
             isLoading={submitting}
             onClick={() => {
-              void submit();
+              void submit({ print: false });
             }}
           >
             {labels.confirm}
           </Button>
+          {canPrint ? (
+            <Button
+              type="button"
+              size="touch"
+              disabled={!canSubmit}
+              isLoading={submitting}
+              onClick={() => {
+                void submit({ print: true });
+              }}
+            >
+              <PrinterIcon aria-hidden />
+              {labels.confirmPrint}
+            </Button>
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

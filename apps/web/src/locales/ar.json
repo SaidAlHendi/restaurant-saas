@@ -775,6 +775,9 @@
       "methodCard": "بطاقة",
       "methodOther": "أخرى",
       "confirm": "تسجيل الدفع",
+      "confirmPrint": "دفع + طباعة",
+      "backspace": "حذف",
+      "clear": "مسح",
       "discard": "تجاهل الطلب",
       "discardReason": "غادر العميل قبل الدفع"
     },
@@ -1523,6 +1526,7 @@
     "noSeat": "بدون مقعد",
     "addedLater": "أُضيف لاحقًا",
     "each": "للقطعة",
+    "basePrice": "السعر الأساسي",
     "by": "بواسطة",
     "approvedBy": "وافق عليه",
     "reason": "السبب",

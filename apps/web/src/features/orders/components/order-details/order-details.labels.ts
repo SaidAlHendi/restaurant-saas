@@ -23,6 +23,7 @@ export function orderDetailsBodyLabels(t: TFunction): OrderDetailsBodyLabels {
     approvedBy: t('orderDetails.approvedBy'),
     reason: t('orderDetails.reason'),
     each: t('orderDetails.each'),
+    basePrice: t('orderDetails.basePrice'),
     voidItem: t('pos.orderDetail.voidItem'),
   };
 }

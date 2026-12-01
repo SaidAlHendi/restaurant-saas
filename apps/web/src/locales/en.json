@@ -759,6 +759,9 @@
       "methodCard": "Card",
       "methodOther": "Other",
       "confirm": "Record payment",
+      "confirmPrint": "Pay + print",
+      "backspace": "Delete",
+      "clear": "Clear",
       "discard": "Discard order",
       "discardReason": "Customer left before paying"
     },
@@ -1442,6 +1445,7 @@
     "noSeat": "No seat",
     "addedLater": "Added later",
     "each": "each",
+    "basePrice": "Base",
     "by": "By",
     "approvedBy": "Approved by",
     "reason": "Reason",
