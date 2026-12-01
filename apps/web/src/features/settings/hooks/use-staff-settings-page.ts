@@ -263,6 +263,7 @@ export function useStaffSettingsPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | SystemRoleKey>('all');
+  const [branchFilter, setBranchFilter] = useState('all');
 
   const branchNameById = useMemo(
     () => new Map(sessionBranches.map((b) => [b.id, b.name])),
@@ -280,6 +281,9 @@ export function useStaffSettingsPage() {
       if (roleFilter !== 'all' && member.roleKey !== roleFilter) {
         return false;
       }
+      if (branchFilter !== 'all' && !member.allBranches && !member.branchIds.includes(branchFilter)) {
+        return false;
+      }
       if (query === '') {
         return true;
       }
@@ -288,12 +292,12 @@ export function useStaffSettingsPage() {
         (member.email ?? '').toLowerCase().includes(query)
       );
     });
-  }, [data?.items, roleFilter, searchQuery]);
+  }, [data?.items, roleFilter, branchFilter, searchQuery]);
   // The whole team stays loaded (owner count, "you" lookup, role filter), so the table pages locally.
   const { pageItems, pagination } = useClientListPage(
     filteredMembers,
     t,
-    `${roleFilter}|${searchQuery}`,
+    `${roleFilter}|${branchFilter}|${searchQuery}`,
   );
 
   const rows: StaffTableRow[] = useMemo(() => {
@@ -586,6 +590,8 @@ export function useStaffSettingsPage() {
       setRoleFilter(value === 'all' ? 'all' : parseSystemRoleKey(value) ?? 'all');
     },
     roleFilterOptions,
+    branchFilter,
+    onBranchFilterChange: setBranchFilter,
     canAddStaff,
     branchOptions,
     inviteRoleOptions,
@@ -748,6 +754,8 @@ export function useStaffSettingsPage() {
       searchPlaceholder: t('settings.staff.searchPlaceholder'),
       allRoles: t('settings.staff.allRoles'),
       filterRole: t('settings.staff.filterRole'),
+      allBranchesFilter: t('settings.staff.allBranchesFilter'),
+      filterBranch: t('settings.staff.filterBranch'),
       actions: t('settings.staff.actions'),
       edit: t('settings.staff.edit'),
       permissions: t('settings.staff.permissions.action'),

@@ -452,6 +452,8 @@
       "searchPlaceholder": "Search by name or email",
       "allRoles": "All roles",
       "filterRole": "Filter by role",
+      "allBranchesFilter": "All branches",
+      "filterBranch": "Filter by branch",
       "actions": "Actions",
       "disable": "Disable",
       "enable": "Enable",

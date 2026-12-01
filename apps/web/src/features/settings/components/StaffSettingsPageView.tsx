@@ -121,6 +121,8 @@ export function StaffSettingsPageView(props: StaffSettingsPageViewModel) {
     roleFilter,
     onRoleFilterChange,
     roleFilterOptions,
+    branchFilter,
+    onBranchFilterChange,
     canAddStaff,
     branchOptions,
     inviteRoleOptions,
@@ -273,6 +275,21 @@ export function StaffSettingsPageView(props: StaffSettingsPageViewModel) {
             ))}
           </SelectContent>
         </Select>
+        {branchOptions.length > 1 ? (
+          <Select value={branchFilter} onValueChange={onBranchFilterChange}>
+            <SelectTrigger className="w-48" aria-label={labels.filterBranch}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{labels.allBranchesFilter}</SelectItem>
+              {branchOptions.map((branch) => (
+                <SelectItem key={branch.id} value={branch.id}>
+                  {branch.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
       </div>
       <DataTable
         columns={[

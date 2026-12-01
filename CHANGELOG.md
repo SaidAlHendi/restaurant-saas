@@ -26,6 +26,7 @@ All notable user-facing changes to Sahtain. Format follows [Keep a Changelog](ht
 - Landing page: the tablet photo in the "smoother shift" section is no longer cropped so tightly, so the whole POS screen shows.
 
 ### Added
+- Settings → Staff: filter the team by branch.
 - Admin: the restaurant page now shows everything about a restaurant in tabs: orders and sales, branches and POS devices, team, plan limits and admin history.
 - Admin: filter the Users list by role, restaurant and branch, and see each person's branches in the table.
 - Menu look is part of the Menu plan and above: Free restaurants keep the default look. Owners can set a brand colour; Sahtain picks readable text and adjusts colours that are too close to the background. Downgrading keeps your saved look and brings it back when you upgrade.
