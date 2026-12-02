@@ -68,6 +68,7 @@ const sessionSlice = createSlice({
       },
       reducer(state, action: PayloadAction<MeResponse, string, HydrateFromMeMeta>) {
         const me = action.payload;
+        state.accountBlocked = null;
         state.user = me.user;
         state.org = me.org;
         state.role = me.role;
@@ -94,8 +95,12 @@ const sessionSlice = createSlice({
     setAccountBlocked(state, action: PayloadAction<'suspended' | 'cancelled'>) {
       state.accountBlocked = action.payload;
     },
-    clearSession() {
-      return { ...initialState, bootstrapDone: true };
+    clearAccountBlocked(state) {
+      state.accountBlocked = null;
+    },
+    /** Signs out locally. A suspended notice stays up until the user dismisses it or signs in again. */
+    clearSession(state) {
+      return { ...initialState, bootstrapDone: true, accountBlocked: state.accountBlocked };
     },
   },
 });
@@ -107,6 +112,7 @@ export const {
   setEntitlements,
   setCurrentBranchId,
   setAccountBlocked,
+  clearAccountBlocked,
   clearSession,
 } = sessionSlice.actions;
 
