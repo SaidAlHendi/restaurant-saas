@@ -23,6 +23,7 @@
     "@app/eslint-config": "workspace:*",
     "@app/prettier-config": "workspace:*",
     "@app/typescript-config": "workspace:*",
+    "playwright": "^1.65.1",
     "prettier": "^3.6.2",
     "turbo": "^2.5.5",
     "typescript": "catalog:"
