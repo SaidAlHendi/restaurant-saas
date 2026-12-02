@@ -39,9 +39,7 @@ function parsePinAttemptRow(row: PinAttemptRow): ReservedPinAttempt {
     return { pinFailedAttempts, pinLockedUntil: null };
   }
   const pinLockedUntil =
-    row.pin_locked_until instanceof Date
-      ? row.pin_locked_until
-      : new Date(row.pin_locked_until);
+    row.pin_locked_until instanceof Date ? row.pin_locked_until : new Date(row.pin_locked_until);
   return { pinFailedAttempts, pinLockedUntil };
 }
 
@@ -103,7 +101,11 @@ export class PinVerificationService implements OnModuleInit {
       if (!permissions.includes(requiredPermission)) {
         throw new ForbiddenError('Approver lacks permission');
       }
-      const hasBranch = await this.tenancyRepo.membershipHasBranchAccess(tx, membershipId, branchId);
+      const hasBranch = await this.tenancyRepo.membershipHasBranchAccess(
+        tx,
+        membershipId,
+        branchId,
+      );
       if (!hasBranch) {
         throw new ForbiddenError('Approver lacks branch access');
       }
@@ -182,7 +184,10 @@ export class PinVerificationService implements OnModuleInit {
     return argon2.verify(pinHash, pin);
   }
 
-  private async reservePinAttempt(orgId: string, membershipId: string): Promise<ReservedPinAttempt> {
+  private async reservePinAttempt(
+    orgId: string,
+    membershipId: string,
+  ): Promise<ReservedPinAttempt> {
     const now = this.clock.now();
     const lockUntil = new Date(now.getTime() + PIN_LOCK_MS);
 

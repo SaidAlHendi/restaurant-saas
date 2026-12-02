@@ -3,7 +3,12 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { and, eq, isNull } from 'drizzle-orm';
-import type { AdminLoginBody, AdminLoginResponse, AdminRefreshResponse, AdminUser } from '@app/shared';
+import type {
+  AdminLoginBody,
+  AdminLoginResponse,
+  AdminRefreshResponse,
+  AdminUser,
+} from '@app/shared';
 import type { Request, Response } from 'express';
 
 import { ENV, type Env } from '../../../config/config.module';
@@ -86,9 +91,16 @@ export class AdminAuthService implements OnModuleInit {
 
   async login(body: AdminLoginBody, req: Request, res: Response): Promise<AdminLoginResponse> {
     const email = body.email.toLowerCase();
-    const rows = await this.db.select().from(adminUsers).where(eq(adminUsers.email, email)).limit(1);
+    const rows = await this.db
+      .select()
+      .from(adminUsers)
+      .where(eq(adminUsers.email, email))
+      .limit(1);
     const admin = rows[0];
-    const valid = await argon2.verify(admin?.passwordHash ?? (await this.ensureTimingHash()), body.password);
+    const valid = await argon2.verify(
+      admin?.passwordHash ?? (await this.ensureTimingHash()),
+      body.password,
+    );
     // Same response for unknown email, wrong password and deactivated account (no enumeration).
     if (!admin || !valid || !admin.isActive) {
       throw new UnauthorizedError('INVALID_CREDENTIALS', ADMIN_LOGIN_INVALID_MESSAGE);
@@ -109,7 +121,10 @@ export class AdminAuthService implements OnModuleInit {
           userAgent: req.headers['user-agent']?.slice(0, 512),
           ip: req.ip,
         });
-        await tx.update(adminUsers).set({ lastLoginAt: new Date() }).where(eq(adminUsers.id, admin.id));
+        await tx
+          .update(adminUsers)
+          .set({ lastLoginAt: new Date() })
+          .where(eq(adminUsers.id, admin.id));
       },
     );
 
@@ -142,7 +157,12 @@ export class AdminAuthService implements OnModuleInit {
       this.clearCookie(res);
       throw new UnauthorizedError('REFRESH_REUSE', 'Refresh token reuse detected');
     }
-    if (!row || row.session.revokedAt || row.session.expiresAt < new Date() || !row.admin.isActive) {
+    if (
+      !row ||
+      row.session.revokedAt ||
+      row.session.expiresAt < new Date() ||
+      !row.admin.isActive
+    ) {
       this.clearCookie(res);
       throw new UnauthorizedError('REFRESH_INVALID', 'Session expired');
     }
@@ -214,7 +234,9 @@ export class AdminAuthService implements OnModuleInit {
   }
 
   me(admin: AdminContext): { admin: AdminUser } {
-    return { admin: { id: admin.adminUserId, email: admin.email, name: admin.name, role: admin.role } };
+    return {
+      admin: { id: admin.adminUserId, email: admin.email, name: admin.name, role: admin.role },
+    };
   }
 
   private async revokeFamily(familyId: string): Promise<void> {

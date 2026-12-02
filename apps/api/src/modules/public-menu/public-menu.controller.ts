@@ -72,10 +72,7 @@ export class PublicMenuController {
   }
 
   @Get('tables/:token')
-  async getTable(
-    @Param('token') token: string,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async getTable(@Param('token') token: string, @Res({ passthrough: true }) res: Response) {
     try {
       const body = await this.publicMenu.resolveTable(token);
       setCacheHeader(res, CACHE_TABLE_OK);

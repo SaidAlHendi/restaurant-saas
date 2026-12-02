@@ -112,11 +112,7 @@ export class PublicMenuRepository {
       })
       .from(branches)
       .where(
-        and(
-          eq(branches.orgId, orgId),
-          eq(branches.slug, branchSlug),
-          eq(branches.isActive, true),
-        ),
+        and(eq(branches.orgId, orgId), eq(branches.slug, branchSlug), eq(branches.isActive, true)),
       )
       .limit(1);
     return rows[0];
@@ -217,10 +213,7 @@ export class PublicMenuRepository {
       .from(productModifierGroups)
       .innerJoin(modifierGroups, eq(productModifierGroups.groupId, modifierGroups.id))
       .where(
-        and(
-          inArray(productModifierGroups.productId, productIds),
-          isNull(modifierGroups.deletedAt),
-        ),
+        and(inArray(productModifierGroups.productId, productIds), isNull(modifierGroups.deletedAt)),
       )
       .orderBy(
         asc(productModifierGroups.productId),

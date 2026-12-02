@@ -4,12 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { PLAN_IDS, planKeySchema, type PlanKey } from '@app/shared';
 
 import type { DrizzleTx } from '../../core/db/with-org';
-import {
-  billingEvents,
-  planFeatures,
-  plans,
-  subscriptions,
-} from '../../core/db/schema/billing';
+import { billingEvents, planFeatures, plans, subscriptions } from '../../core/db/schema/billing';
 import { organizations } from '../../core/db/schema/tenancy';
 import { newUuidV7 } from '../../lib/uuid';
 
@@ -88,7 +83,8 @@ function parseBillingEventLockRow(raw: unknown): BillingEventRow | null {
     providerEventId,
     type,
     occurredAt: parseDateValue(occurredAt),
-    processedAt: processedAt === null || processedAt === undefined ? null : parseDateValue(processedAt),
+    processedAt:
+      processedAt === null || processedAt === undefined ? null : parseDateValue(processedAt),
     error: typeof error === 'string' ? error : null,
   };
 }
@@ -385,5 +381,4 @@ export class BillingRepository {
       provider: null,
     });
   }
-
 }

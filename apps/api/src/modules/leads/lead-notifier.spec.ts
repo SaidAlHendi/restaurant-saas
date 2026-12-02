@@ -66,7 +66,10 @@ describe('LeadNotifier', () => {
 
   it('never throws when the webhook is down or answers an error', async () => {
     await expect(
-      notifierWith('https://hooks.example.com/x').notify(lead, jest.fn().mockRejectedValue(new Error('boom'))),
+      notifierWith('https://hooks.example.com/x').notify(
+        lead,
+        jest.fn().mockRejectedValue(new Error('boom')),
+      ),
     ).resolves.toBeUndefined();
     await expect(
       notifierWith('https://hooks.example.com/x').notify(
@@ -84,7 +87,9 @@ describe('email helpers', () => {
   });
 
   it('keeps the subject on one line', () => {
-    expect(formatLeadSubject({ ...lead, restaurantName: 'Qahwa\r\nBcc: x@evil.com' })).not.toMatch(/[\r\n]/);
+    expect(formatLeadSubject({ ...lead, restaurantName: 'Qahwa\r\nBcc: x@evil.com' })).not.toMatch(
+      /[\r\n]/,
+    );
   });
 
   it('splits recipients and drops empty entries', () => {

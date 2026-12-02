@@ -21,8 +21,7 @@ import { verifyPaddleWebhookSignature } from './paddle-webhook-signature';
 import { paddlePriceMapFromEnv } from './paddle-price-map';
 import { DataChangedNotifier } from '../../core/realtime/data-changed.notifier';
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class PaddleWebhookService implements OnModuleInit {
@@ -191,22 +190,13 @@ export class PaddleWebhookService implements OnModuleInit {
       }
 
       const sub = await this.billingRepo.findSubscriptionWithPlan(tx, orgId);
-      if (
-        sub !== null &&
-        sub.providerCustomerId === null &&
-        mapped.providerCustomerId !== null
-      ) {
+      if (sub !== null && sub.providerCustomerId === null && mapped.providerCustomerId !== null) {
         await this.billingRepo.updateSubscription(tx, orgId, {
           providerCustomerId: mapped.providerCustomerId,
         });
       }
 
-      await this.billingRepo.markBillingEventProcessed(
-        tx,
-        mapped.eventId,
-        null,
-        this.clock.now(),
-      );
+      await this.billingRepo.markBillingEventProcessed(tx, mapped.eventId, null, this.clock.now());
     });
   }
 
@@ -292,12 +282,7 @@ export class PaddleWebhookService implements OnModuleInit {
         providerEventAt: mapped.occurredAt,
       });
 
-      await this.billingRepo.markBillingEventProcessed(
-        tx,
-        mapped.eventId,
-        null,
-        this.clock.now(),
-      );
+      await this.billingRepo.markBillingEventProcessed(tx, mapped.eventId, null, this.clock.now());
       return true;
     });
 

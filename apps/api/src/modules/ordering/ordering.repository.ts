@@ -41,7 +41,11 @@ export interface OrderListFilters {
 
 @Injectable()
 export class OrderingRepository {
-  async listTables(tx: DrizzleTx, branchId: string, window?: { limit: number; offset: number } | null) {
+  async listTables(
+    tx: DrizzleTx,
+    branchId: string,
+    window?: { limit: number; offset: number } | null,
+  ) {
     const query = tx
       .select()
       .from(diningTables)
@@ -211,7 +215,9 @@ export class OrderingRepository {
       .where(
         and(
           eq(orders.branchId, branchId),
-          opts.status !== undefined ? eq(orders.status, opts.status) : inArray(orders.status, [...OPEN_ORDER_STATUSES]),
+          opts.status !== undefined
+            ? eq(orders.status, opts.status)
+            : inArray(orders.status, [...OPEN_ORDER_STATUSES]),
           sql`${orders.businessDate} < ${opts.before}::date`,
         ),
       );
@@ -405,9 +411,7 @@ export class OrderingRepository {
     const rows = await tx
       .select()
       .from(payments)
-      .where(
-        and(eq(payments.orderId, orderId), eq(payments.clientPaymentId, clientPaymentId)),
-      )
+      .where(and(eq(payments.orderId, orderId), eq(payments.clientPaymentId, clientPaymentId)))
       .limit(1);
     return rows[0];
   }
@@ -522,12 +526,7 @@ export class OrderingRepository {
     await tx
       .update(orderItems)
       .set({ status: target })
-      .where(
-        and(
-          eq(orderItems.orderId, orderId),
-          inArray(orderItems.status, fromStatuses),
-        ),
-      );
+      .where(and(eq(orderItems.orderId, orderId), inArray(orderItems.status, fromStatuses)));
   }
 
   /** Whole-order Ready: marks every open item ready; returns the items it changed. */
@@ -535,7 +534,9 @@ export class OrderingRepository {
     const open = await tx
       .select({ id: orderItems.id, status: orderItems.status })
       .from(orderItems)
-      .where(and(eq(orderItems.orderId, orderId), inArray(orderItems.status, ['pending', 'preparing'])));
+      .where(
+        and(eq(orderItems.orderId, orderId), inArray(orderItems.status, ['pending', 'preparing'])),
+      );
     if (open.length > 0) {
       await tx
         .update(orderItems)
@@ -571,7 +572,11 @@ export class OrderingRepository {
   }
 
   async findBillStatus(tx: DrizzleTx, billId: string): Promise<'open' | 'closed' | undefined> {
-    const rows = await tx.select({ status: bills.status }).from(bills).where(eq(bills.id, billId)).limit(1);
+    const rows = await tx
+      .select({ status: bills.status })
+      .from(bills)
+      .where(eq(bills.id, billId))
+      .limit(1);
     return rows[0]?.status;
   }
 

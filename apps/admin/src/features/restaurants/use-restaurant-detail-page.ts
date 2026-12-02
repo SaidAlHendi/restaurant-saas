@@ -2,7 +2,13 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
-import { ADMIN_GRANT_PLAN_KEYS, formatMoney, intlLocaleForUi } from '@app/shared';
+import {
+  ADMIN_GRANT_PLAN_KEYS,
+  ADMIN_ORG_REASON_MAX,
+  ADMIN_ORG_REASON_MIN,
+  formatMoney,
+  intlLocaleForUi,
+} from '@app/shared';
 import { toast } from '@app/ui';
 
 import { useAppSelector } from '../../app/hooks.js';
@@ -10,11 +16,11 @@ import { selectAdmin } from '../session/session.selectors.js';
 import {
   useActivateRestaurantMutation,
   useGetRestaurantQuery,
-  useReactivateRestaurantMutation,
-  useSuspendRestaurantMutation,
+  useSetRestaurantStatusMutation,
 } from './restaurants.api.js';
 import { defaultActivateUntil, summarizePlan } from './plan-summary.js';
 import { setupSteps } from './setup-steps.js';
+import { statusChangeErrorKey } from './status-change-error.js';
 
 /** View model for one restaurant, including the confirm-then-suspend/reactivate action. */
 export function useRestaurantDetailPage() {
@@ -26,8 +32,8 @@ export function useRestaurantDetailPage() {
 
   const role = useAppSelector(selectAdmin)?.role;
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [suspend, suspendState] = useSuspendRestaurantMutation();
-  const [reactivate, reactivateState] = useReactivateRestaurantMutation();
+  const [reason, setReason] = useState('');
+  const [setStatus, statusState] = useSetRestaurantStatusMutation();
 
   const [activate, activateState] = useActivateRestaurantMutation();
   const [activateOpen, setActivateOpen] = useState(false);
@@ -71,18 +77,32 @@ export function useRestaurantDetailPage() {
 
   const isSuspended = data?.status === 'suspended';
   // Only suspended restaurants can be reactivated; trial, active and past_due can be suspended.
-  const canChangeStatus = data?.status !== 'cancelled';
+  const canChangeStatus = data !== undefined && data.status !== 'cancelled';
+
+  const trimmedReason = reason.trim();
+  const reasonValid =
+    trimmedReason.length >= ADMIN_ORG_REASON_MIN && trimmedReason.length <= ADMIN_ORG_REASON_MAX;
+
+  const openStatusDialog = () => {
+    setReason('');
+    setConfirmOpen(true);
+  };
 
   const confirmStatusChange = async () => {
-    if (!data) return;
+    // isLoading guards a double submit; the server also refuses a repeated change.
+    if (!data || !reasonValid || statusState.isLoading) return;
     const wasSuspended = isSuspended;
     try {
-      await (wasSuspended ? reactivate(data.id) : suspend(data.id)).unwrap();
+      await setStatus({
+        id: data.id,
+        status: wasSuspended ? 'active' : 'suspended',
+        reason: trimmedReason,
+      }).unwrap();
       setConfirmOpen(false);
       toast.success(t(wasSuspended ? 'restaurants.reactivated' : 'restaurants.suspended'));
-    } catch {
+    } catch (error) {
       setConfirmOpen(false);
-      toast.error(t('restaurants.statusChangeError'));
+      toast.error(t(`restaurants.${statusChangeErrorKey(error)}`));
       void refetch();
     }
   };
@@ -159,7 +179,13 @@ export function useRestaurantDetailPage() {
     confirmActivate: () => void confirmActivate(),
     confirmOpen,
     setConfirmOpen,
-    isChangingStatus: suspendState.isLoading || reactivateState.isLoading,
+    openStatusDialog,
+    reason,
+    setReason,
+    reasonValid,
+    reasonMax: ADMIN_ORG_REASON_MAX,
+    reasonMin: ADMIN_ORG_REASON_MIN,
+    isChangingStatus: statusState.isLoading,
     confirmStatusChange: () => void confirmStatusChange(),
     formatDate: (iso: string | null) =>
       iso ? dateFormat.format(new Date(iso)) : t('restaurants.none'),

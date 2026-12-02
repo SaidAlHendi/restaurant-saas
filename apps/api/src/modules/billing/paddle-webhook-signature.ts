@@ -6,7 +6,10 @@ export type PaddleSignatureParts = {
 };
 
 export function parsePaddleSignatureHeader(header: string): PaddleSignatureParts | null {
-  const parts = header.split(';').map((p) => p.trim()).filter((p) => p.length > 0);
+  const parts = header
+    .split(';')
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
   let ts: number | null = null;
   const h1Values: string[] = [];
   for (const part of parts) {

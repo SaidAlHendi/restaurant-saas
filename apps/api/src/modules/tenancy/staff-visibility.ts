@@ -14,7 +14,6 @@ export function filterStaffByActorBranches<T extends VisibleStaffCandidate>(
 ): T[] {
   const actorBranches = new Set(actorBranchIds);
   return items.filter(
-    (item) =>
-      item.isSelf || item.allBranches || item.branchIds.some((id) => actorBranches.has(id)),
+    (item) => item.isSelf || item.allBranches || item.branchIds.some((id) => actorBranches.has(id)),
   );
 }

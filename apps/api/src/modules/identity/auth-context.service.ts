@@ -11,8 +11,7 @@ import { assertOrgActive } from '../tenancy/org-status';
 import { TenancyRepository } from '../tenancy/tenancy.repository';
 import { IdentityRepository } from './identity.repository';
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class AuthContextService {
@@ -49,7 +48,11 @@ export class AuthContextService {
       }
       // Suspension takes effect on the next request, not when the access token expires.
       assertOrgActive(org.status);
-      const membership = await this.identityRepo.findMembershipForUserOrg(tx, payload.sub, payload.org);
+      const membership = await this.identityRepo.findMembershipForUserOrg(
+        tx,
+        payload.sub,
+        payload.org,
+      );
       if (!membership || membership.status !== 'active') {
         throw new UnauthorizedError('MEMBERSHIP_DISABLED', 'Membership is not active');
       }

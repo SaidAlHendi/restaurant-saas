@@ -35,10 +35,7 @@ import type {
 import type { RequestContext } from '../../core/context/request-context';
 import { generateInviteToken, hashInviteToken } from '../../lib/invite-token';
 
-import {
-  LOGIN_INVALID_MESSAGE,
-  SYSTEM_OWNER_ROLE_ID,
-} from './constants';
+import { LOGIN_INVALID_MESSAGE, SYSTEM_OWNER_ROLE_ID } from './constants';
 import { IdentityRepository } from './identity.repository';
 import { IdentityService } from './identity.service';
 import { EntitlementsService } from '../billing/entitlements.service';
@@ -145,7 +142,9 @@ export class AuthService implements OnModuleInit {
       return { accessToken, org, branch };
     });
 
-    const user = await this.db.transaction(async (tx) => this.identityRepo.findUserById(tx, userId));
+    const user = await this.db.transaction(async (tx) =>
+      this.identityRepo.findUserById(tx, userId),
+    );
     if (!user) {
       throw new NotFoundError('User not found after signup');
     }
@@ -165,9 +164,10 @@ export class AuthService implements OnModuleInit {
 
   async login(body: LoginBody, req: Request, res: Response) {
     const email = body.email.toLowerCase();
-    const user = await this.db.transaction(async (tx) => this.identityRepo.findUserByEmail(tx, email));
-    const hashToVerify =
-      user?.passwordHash ?? (await this.ensureTimingMitigationHash());
+    const user = await this.db.transaction(async (tx) =>
+      this.identityRepo.findUserByEmail(tx, email),
+    );
+    const hashToVerify = user?.passwordHash ?? (await this.ensureTimingMitigationHash());
     const valid = await argon2.verify(hashToVerify, body.password);
     if (!user || !user.passwordHash || !valid) {
       throw new UnauthorizedError('INVALID_CREDENTIALS', LOGIN_INVALID_MESSAGE);
@@ -243,6 +243,13 @@ export class AuthService implements OnModuleInit {
     }
 
     const orgId = await this.resolveRefreshOrgId(user.id, session.orgId, user.lastOrgId);
+    // A suspended or cancelled restaurant gets no new access token. The session and cookie stay, so
+    // staff can refresh again once the restaurant is reactivated.
+    const refreshOrg = await this.db.transaction(async (tx) => {
+      await tx.execute(setOrgLocal(orgId));
+      return this.tenancyRepo.findOrganizationById(tx, orgId);
+    });
+    if (refreshOrg) assertOrgActive(refreshOrg.status);
 
     const newSessionId = newUuidV7();
     const newRaw = this.refreshTokens.generateRawToken();
@@ -317,7 +324,12 @@ export class AuthService implements OnModuleInit {
     const session = await this.db.transaction(async (tx) =>
       this.identityRepo.findSessionById(tx, currentSessionId),
     );
-    if (!session || session.userId !== userId || session.revokedAt || session.expiresAt < new Date()) {
+    if (
+      !session ||
+      session.userId !== userId ||
+      session.revokedAt ||
+      session.expiresAt < new Date()
+    ) {
       throw new UnauthorizedError('SESSION_INVALID', 'Session is not active');
     }
 

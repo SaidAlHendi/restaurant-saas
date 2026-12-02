@@ -50,10 +50,7 @@ export class OrgSettingsController {
       limits: { fileSize: maxImageBytes, files: 1 },
     }),
   )
-  uploadLogo(
-    @Ctx() ctx: RequestContext,
-    @UploadedFile() file: Express.Multer.File | undefined,
-  ) {
+  uploadLogo(@Ctx() ctx: RequestContext, @UploadedFile() file: Express.Multer.File | undefined) {
     if (!file) {
       throw new ValidationError('File is required');
     }

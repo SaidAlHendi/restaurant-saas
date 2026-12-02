@@ -234,7 +234,7 @@ t('Platform admin', F, 'Admin upgrades the plan: logged-in cashier can sell agai
 
 t('Platform admin', F, 'Admin suspends the restaurant: every logged-in role is refused on the next request', async (ctx) => {
   needAdmin(ctx);
-  expectStatus(await ctx.admin.post(`/v1/admin/orgs/${ctx.orgId}/suspend`), 200);
+  expectStatus(await ctx.admin.patch(`/v1/admin/orgs/${ctx.orgId}/status`, { status: 'suspended', reason: 'e2e report check' }), 200);
   for (const role of ['owner', 'manager', 'cashier', 'kitchen']) {
     await immediately(async () => [401, 403].includes((await ctx[role].get('/v1/me')).status), `suspension for the logged-in ${role}`);
   }
@@ -248,7 +248,7 @@ t('Platform admin', F, 'Admin suspends the restaurant: open sockets are dropped'
 
 t('Platform admin', F, 'Admin reactivates the restaurant: staff are back at once', async (ctx) => {
   needAdmin(ctx);
-  expectStatus(await ctx.admin.post(`/v1/admin/orgs/${ctx.orgId}/reactivate`), 200);
+  expectStatus(await ctx.admin.patch(`/v1/admin/orgs/${ctx.orgId}/status`, { status: 'active', reason: 'e2e report check' }), 200);
   await immediately(async () => (await ctx.owner.get('/v1/me')).status === 200, 'reactivation for the owner session');
   await immediately(async () => (await new Client().get(`/v1/public/menus/${ctx.orgSlug}`)).status === 200, 'reactivation on the public menu');
 });

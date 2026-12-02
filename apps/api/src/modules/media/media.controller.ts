@@ -19,8 +19,7 @@ export class MediaController {
     }
     const prefix = '/v1/media/';
     const idx = req.path.indexOf(prefix);
-    const relative =
-      idx >= 0 ? req.path.slice(idx + prefix.length) : req.path.replace(/^\//, '');
+    const relative = idx >= 0 ? req.path.slice(idx + prefix.length) : req.path.replace(/^\//, '');
     if (relative.includes('..') || relative.includes('\\')) {
       throw new NotFoundException();
     }

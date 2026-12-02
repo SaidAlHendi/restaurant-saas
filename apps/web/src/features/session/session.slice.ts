@@ -2,10 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type { MeResponse } from '@app/shared';
 
-import {
-  pickCurrentBranchId,
-  readStoredBranchId,
-} from './session-branch-preference.js';
+import { pickCurrentBranchId, readStoredBranchId } from './session-branch-preference.js';
 
 export type SessionUser = MeResponse['user'];
 export type SessionOrg = MeResponse['org'];
@@ -27,6 +24,8 @@ export type SessionState = {
   orgs: SessionOrgOption[];
   entitlements: SessionEntitlements | null;
   currentBranchId: string | null;
+  /** Set when the API says the restaurant is suspended or cancelled; shows a full-page notice. */
+  accountBlocked: 'suspended' | 'cancelled' | null;
 };
 
 type HydrateFromMeMeta = {
@@ -45,6 +44,7 @@ const initialState: SessionState = {
   orgs: [],
   entitlements: null,
   currentBranchId: null,
+  accountBlocked: null,
 };
 
 const sessionSlice = createSlice({
@@ -66,10 +66,7 @@ const sessionSlice = createSlice({
           } satisfies HydrateFromMeMeta,
         };
       },
-      reducer(
-        state,
-        action: PayloadAction<MeResponse, string, HydrateFromMeMeta>,
-      ) {
+      reducer(state, action: PayloadAction<MeResponse, string, HydrateFromMeMeta>) {
         const me = action.payload;
         state.user = me.user;
         state.org = me.org;
@@ -94,6 +91,9 @@ const sessionSlice = createSlice({
     setCurrentBranchId(state, action: PayloadAction<string | null>) {
       state.currentBranchId = action.payload;
     },
+    setAccountBlocked(state, action: PayloadAction<'suspended' | 'cancelled'>) {
+      state.accountBlocked = action.payload;
+    },
     clearSession() {
       return { ...initialState, bootstrapDone: true };
     },
@@ -106,6 +106,7 @@ export const {
   hydrateFromMe,
   setEntitlements,
   setCurrentBranchId,
+  setAccountBlocked,
   clearSession,
 } = sessionSlice.actions;
 

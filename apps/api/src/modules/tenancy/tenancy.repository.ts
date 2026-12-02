@@ -28,7 +28,11 @@ function firstInsertedRow<T>(rows: T[]): T {
 
 @Injectable()
 export class TenancyRepository {
-  async listBranches(tx: DrizzleTx, orgId: string, window?: { limit: number; offset: number } | null) {
+  async listBranches(
+    tx: DrizzleTx,
+    orgId: string,
+    window?: { limit: number; offset: number } | null,
+  ) {
     const query = tx
       .select()
       .from(branches)
@@ -70,7 +74,11 @@ export class TenancyRepository {
     return firstInsertedRow(inserted);
   }
 
-  async updateBranch(tx: DrizzleTx, branchId: string, patch: Partial<typeof branches.$inferInsert>) {
+  async updateBranch(
+    tx: DrizzleTx,
+    branchId: string,
+    patch: Partial<typeof branches.$inferInsert>,
+  ) {
     const updated = await tx
       .update(branches)
       .set({ ...patch, updatedAt: new Date() })
@@ -163,7 +171,11 @@ export class TenancyRepository {
   }
 
   /** Role permissions plus the employee's grants, minus their denies. */
-  async loadEffectivePermissions(tx: DrizzleTx, membershipId: string, roleId: string): Promise<string[]> {
+  async loadEffectivePermissions(
+    tx: DrizzleTx,
+    membershipId: string,
+    roleId: string,
+  ): Promise<string[]> {
     const [rolePerms, overrides] = await Promise.all([
       this.loadRolePermissions(tx, roleId),
       this.listPermissionOverrides(tx, membershipId),
@@ -182,8 +194,18 @@ export class TenancyRepository {
       .delete(membershipPermissionOverrides)
       .where(eq(membershipPermissionOverrides.membershipId, membershipId));
     const values = [
-      ...grant.map((permissionKey) => ({ membershipId, orgId, permissionKey, effect: 'grant' as const })),
-      ...deny.map((permissionKey) => ({ membershipId, orgId, permissionKey, effect: 'deny' as const })),
+      ...grant.map((permissionKey) => ({
+        membershipId,
+        orgId,
+        permissionKey,
+        effect: 'grant' as const,
+      })),
+      ...deny.map((permissionKey) => ({
+        membershipId,
+        orgId,
+        permissionKey,
+        effect: 'deny' as const,
+      })),
     ];
     if (values.length > 0) {
       await tx.insert(membershipPermissionOverrides).values(values);
@@ -210,7 +232,11 @@ export class TenancyRepository {
     return rows[0];
   }
 
-  async updateOrganization(tx: DrizzleTx, orgId: string, patch: Partial<typeof organizations.$inferInsert>) {
+  async updateOrganization(
+    tx: DrizzleTx,
+    orgId: string,
+    patch: Partial<typeof organizations.$inferInsert>,
+  ) {
     const updated = await tx
       .update(organizations)
       .set(patch)
@@ -221,7 +247,11 @@ export class TenancyRepository {
 
   /** True when the org has any order row (drafts and cancelled ones count: they carry a currency). */
   async orgHasOrders(tx: DrizzleTx, orgId: string): Promise<boolean> {
-    const rows = await tx.select({ id: orders.id }).from(orders).where(eq(orders.orgId, orgId)).limit(1);
+    const rows = await tx
+      .select({ id: orders.id })
+      .from(orders)
+      .where(eq(orders.orgId, orgId))
+      .limit(1);
     return rows.length > 0;
   }
 
@@ -230,7 +260,11 @@ export class TenancyRepository {
   }
 
   async findMembershipById(tx: DrizzleTx, membershipId: string) {
-    const rows = await tx.select().from(memberships).where(eq(memberships.id, membershipId)).limit(1);
+    const rows = await tx
+      .select()
+      .from(memberships)
+      .where(eq(memberships.id, membershipId))
+      .limit(1);
     return rows[0];
   }
 
@@ -514,8 +548,7 @@ export class TenancyRepository {
       sql`SELECT device_id, org_id, branch_id, device_name FROM public.pair_pos_device(${codeHash}, ${keyHash}, ${now.toISOString()}::timestamptz)`,
     );
     const row = result.rows[0] as
-      | { device_id: string; org_id: string; branch_id: string; device_name: string }
-      | undefined;
+      { device_id: string; org_id: string; branch_id: string; device_name: string } | undefined;
     return row
       ? {
           deviceId: row.device_id,
@@ -531,8 +564,7 @@ export class TenancyRepository {
       sql`SELECT device_id, org_id, branch_id, device_name FROM public.resolve_pos_device(${keyHash})`,
     );
     const row = result.rows[0] as
-      | { device_id: string; org_id: string; branch_id: string; device_name: string }
-      | undefined;
+      { device_id: string; org_id: string; branch_id: string; device_name: string } | undefined;
     return row
       ? {
           deviceId: row.device_id,

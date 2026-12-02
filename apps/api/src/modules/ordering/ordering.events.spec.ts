@@ -21,7 +21,9 @@ describe('ordering.events', () => {
   it('maps order event types to socket event names', () => {
     expect(realtimeTypeForOrderEvent(ORDER_EVENT_TYPES.placed)).toBe('order.placed');
     expect(realtimeTypeForOrderEvent(ORDER_EVENT_TYPES.itemVoided)).toBe('order.item_updated');
-    expect(realtimeTypeForOrderEvent(ORDER_EVENT_TYPES.itemStatusChanged)).toBe('order.item_updated');
+    expect(realtimeTypeForOrderEvent(ORDER_EVENT_TYPES.itemStatusChanged)).toBe(
+      'order.item_updated',
+    );
     expect(realtimeTypeForOrderEvent(ORDER_EVENT_TYPES.statusChanged)).toBe('order.updated');
     expect(realtimeTypeForOrderEvent(ORDER_EVENT_TYPES.paymentCaptured)).toBe('order.updated');
   });

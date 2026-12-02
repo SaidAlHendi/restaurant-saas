@@ -121,7 +121,11 @@ export class StaffService {
       }
       const existing = await this.tenancyRepo.findMembershipByOrgAndEmail(tx, ctx.orgId, email);
       if (existing) {
-        throw new ConflictError('Staff already a member of this organization', {}, 'STAFF_ALREADY_MEMBER');
+        throw new ConflictError(
+          'Staff already a member of this organization',
+          {},
+          'STAFF_ALREADY_MEMBER',
+        );
       }
 
       const role = await this.tenancyRepo.findRoleByKey(tx, body.roleKey);
@@ -180,13 +184,19 @@ export class StaffService {
       }
 
       if (!body.allBranches) {
-        await this.tenancyRepo.replaceMembershipBranches(tx, membershipId, ctx.orgId, body.branchIds);
+        await this.tenancyRepo.replaceMembershipBranches(
+          tx,
+          membershipId,
+          ctx.orgId,
+          body.branchIds,
+        );
       }
 
       const orgName = (await this.tenancyRepo.findOrganizationById(tx, ctx.orgId))?.name ?? '';
       const inviteUrl = `${this.env.WEB_APP_URL}/invite/${raw}`;
       const created = await this.tenancyRepo.findMembershipWithUserRole(tx, membershipId);
-      const shareLink = created !== undefined && canShareInviteLink(created.user, created.membership);
+      const shareLink =
+        created !== undefined && canShareInviteLink(created.user, created.membership);
 
       return {
         membershipId,
@@ -233,10 +243,7 @@ export class StaffService {
 
       const inviteUrl = `${this.env.WEB_APP_URL}/invite/${raw}`;
       const orgName = (await this.tenancyRepo.findOrganizationById(tx, ctx.orgId))?.name ?? '';
-      const mail =
-        row.user.email !== null
-          ? { to: row.user.email, inviteUrl, orgName }
-          : null;
+      const mail = row.user.email !== null ? { to: row.user.email, inviteUrl, orgName } : null;
 
       return {
         membershipId,
@@ -329,7 +336,12 @@ export class StaffService {
       });
 
       if (!body.allBranches) {
-        await this.tenancyRepo.replaceMembershipBranches(tx, membershipId, ctx.orgId, body.branchIds);
+        await this.tenancyRepo.replaceMembershipBranches(
+          tx,
+          membershipId,
+          ctx.orgId,
+          body.branchIds,
+        );
       }
 
       return { membershipId, userId };
@@ -438,13 +450,18 @@ export class StaffService {
       if (body.roleKey !== undefined && row.user.email === null) {
         const roleCheck = pinOnlyRoleKeySchema.safeParse(body.roleKey);
         if (!roleCheck.success) {
-          throw new ValidationError('PIN-only staff cannot be assigned this role', {}, 'VALIDATION_ERROR');
+          throw new ValidationError(
+            'PIN-only staff cannot be assigned this role',
+            {},
+            'VALIDATION_ERROR',
+          );
         }
       }
 
       if (body.allBranches !== undefined || body.branchIds !== undefined) {
         const allBranches = body.allBranches ?? row.membership.allBranches;
-        const branchIds = body.branchIds ?? (await this.tenancyRepo.listMembershipBranchIds(tx, membershipId));
+        const branchIds =
+          body.branchIds ?? (await this.tenancyRepo.listMembershipBranchIds(tx, membershipId));
         await this.assertBranchScope(ctx, allBranches, branchIds, tx);
       }
 
@@ -480,12 +497,8 @@ export class StaffService {
 
       const nextAllBranches = body.allBranches ?? row.membership.allBranches;
       const nextBranchIds =
-        body.branchIds ??
-        (nextAllBranches ? activeBranchIds : currentBranchIds);
-      if (
-        countsForSeats &&
-        (body.allBranches !== undefined || body.branchIds !== undefined)
-      ) {
+        body.branchIds ?? (nextAllBranches ? activeBranchIds : currentBranchIds);
+      if (countsForSeats && (body.allBranches !== undefined || body.branchIds !== undefined)) {
         const added = branchesAddedByMembershipChange(
           row.membership.allBranches,
           currentBranchIds,
@@ -513,7 +526,9 @@ export class StaffService {
       }
 
       if (body.allBranches !== undefined) {
-        await this.tenancyRepo.updateMembership(tx, membershipId, { allBranches: body.allBranches });
+        await this.tenancyRepo.updateMembership(tx, membershipId, {
+          allBranches: body.allBranches,
+        });
       }
 
       if (body.branchIds !== undefined || body.allBranches === false) {

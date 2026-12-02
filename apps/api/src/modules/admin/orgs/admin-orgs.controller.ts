@@ -1,15 +1,30 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 
 import { Public } from '../../../core/auth/public.decorator';
 import { AdminAuthGuard } from '../admin-auth.guard';
 import { AdminCtx, type AdminContext } from '../admin-context';
 import { RequireAdminRole } from '../require-admin-role.decorator';
-import { AdminOrgActivateDto, AdminOrgIdParamDto, AdminOrgListQueryDto } from './admin-orgs.dto';
+import {
+  AdminOrgActivateDto,
+  AdminOrgIdParamDto,
+  AdminOrgListQueryDto,
+  AdminOrgStatusDto,
+} from './admin-orgs.dto';
 import { AdminOrgsService } from './admin-orgs.service';
 import { NotifyChange } from '../../../core/realtime/notify-change.decorator';
 
 /**
- * Reads are open to every admin role; suspend and reactivate need the `super` role, manual
+ * Reads are open to every admin role; status changes (suspend, reactivate) need the `super` role, manual
  * activation the `billing` role. All writes are audited.
  */
 @Public()
@@ -28,20 +43,19 @@ export class AdminOrgsController {
     return this.orgs.get(params.id);
   }
 
-  @NotifyChange('plan', { org: 'param:id', kick: true })
-  @Post(':id/suspend')
-  @HttpCode(200)
+  /** Suspend or reactivate. Suspending also drops the restaurant's open realtime screens. */
+  @NotifyChange('plan', {
+    org: 'param:id',
+    kick: (req) => (req.body as { status?: string } | undefined)?.status === 'suspended',
+  })
+  @Patch(':id/status')
   @RequireAdminRole('super')
-  suspend(@Param() params: AdminOrgIdParamDto, @AdminCtx() admin: AdminContext) {
-    return this.orgs.suspend(params.id, admin);
-  }
-
-  @NotifyChange('plan', { org: 'param:id' })
-  @Post(':id/reactivate')
-  @HttpCode(200)
-  @RequireAdminRole('super')
-  reactivate(@Param() params: AdminOrgIdParamDto, @AdminCtx() admin: AdminContext) {
-    return this.orgs.reactivate(params.id, admin);
+  setStatus(
+    @Param() params: AdminOrgIdParamDto,
+    @Body() body: AdminOrgStatusDto,
+    @AdminCtx() admin: AdminContext,
+  ) {
+    return this.orgs.setStatus(params.id, body, admin);
   }
 
   @NotifyChange('plan', { org: 'param:id' })

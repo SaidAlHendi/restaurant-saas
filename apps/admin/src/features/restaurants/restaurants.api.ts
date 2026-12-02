@@ -3,14 +3,13 @@ import {
   adminOrgActivateResultSchema,
   adminOrgDetailSchema,
   adminOrgListResponseSchema,
-  adminOrgStatusChangeSchema,
   type AdminOrgActivateInput,
   type AdminOrgActivateResult,
   type AdminOrgDetail,
   type AdminOrgListItem,
   type AdminOrgListQuery,
   type AdminOrgListResponse,
-  type AdminOrgStatusChange,
+  type AdminOrgStatusInput,
 } from '@app/shared';
 
 import { baseApi } from '../../app/api/base-api.js';
@@ -52,21 +51,15 @@ export const restaurantsApi = baseApi.injectEndpoints({
       transformResponse: (response: unknown) => adminOrgDetailSchema.parse(response),
       providesTags: (_result, _error, id) => [{ type: 'Restaurant', id }],
     }),
-    suspendRestaurant: builder.mutation<AdminOrgStatusChange, string>({
-      query: (id) => ({ url: `/v1/admin/orgs/${encodeURIComponent(id)}/suspend`, method: 'POST' }),
-      transformResponse: (response: unknown) => adminOrgStatusChangeSchema.parse(response),
-      invalidatesTags: (_result, _error, id) => [
-        { type: 'Restaurant', id },
-        { type: 'Restaurant', id: 'LIST' },
-      ],
-    }),
-    reactivateRestaurant: builder.mutation<AdminOrgStatusChange, string>({
-      query: (id) => ({
-        url: `/v1/admin/orgs/${encodeURIComponent(id)}/reactivate`,
-        method: 'POST',
+    /** Suspend or reactivate; the response is the updated restaurant, same shape as the detail. */
+    setRestaurantStatus: builder.mutation<AdminOrgDetail, { id: string } & AdminOrgStatusInput>({
+      query: ({ id, ...body }) => ({
+        url: `/v1/admin/orgs/${encodeURIComponent(id)}/status`,
+        method: 'PATCH',
+        body,
       }),
-      transformResponse: (response: unknown) => adminOrgStatusChangeSchema.parse(response),
-      invalidatesTags: (_result, _error, id) => [
+      transformResponse: (response: unknown) => adminOrgDetailSchema.parse(response),
+      invalidatesTags: (_result, _error, { id }) => [
         { type: 'Restaurant', id },
         { type: 'Restaurant', id: 'LIST' },
       ],
@@ -93,7 +86,6 @@ export const {
   useListRestaurantsQuery,
   useListRestaurantOptionsQuery,
   useGetRestaurantQuery,
-  useSuspendRestaurantMutation,
-  useReactivateRestaurantMutation,
+  useSetRestaurantStatusMutation,
   useActivateRestaurantMutation,
 } = restaurantsApi;

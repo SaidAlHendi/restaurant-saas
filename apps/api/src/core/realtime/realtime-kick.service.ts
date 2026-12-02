@@ -43,7 +43,10 @@ export class RealtimeKickService {
       this.emitter.of(REALTIME_NAMESPACE).in(room).disconnectSockets(true);
     } catch (err: unknown) {
       // Best effort: the socket is also dropped when its access token expires.
-      this.logger.warn({ err: err instanceof Error ? err.message : String(err), room }, 'realtime kick failed');
+      this.logger.warn(
+        { err: err instanceof Error ? err.message : String(err), room },
+        'realtime kick failed',
+      );
     }
   }
 }

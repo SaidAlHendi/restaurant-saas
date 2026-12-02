@@ -5,6 +5,7 @@ import { isPlanGateEnabled } from '../../lib/plan-gate.js';
 
 export const selectAccessToken = (state: RootState) => state.session.accessToken;
 export const selectBootstrapDone = (state: RootState) => state.session.bootstrapDone;
+export const selectAccountBlocked = (state: RootState) => state.session.accountBlocked;
 export const selectSessionUser = (state: RootState) => state.session.user;
 export const selectSessionOrg = (state: RootState) => state.session.org;
 export const selectSessionRole = (state: RootState) => state.session.role;

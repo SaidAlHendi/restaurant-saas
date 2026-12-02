@@ -159,5 +159,4 @@ export class OrdersController {
   ) {
     return this.ordering.voidItem(ctx, branchId, orderId, itemId, body);
   }
-
 }

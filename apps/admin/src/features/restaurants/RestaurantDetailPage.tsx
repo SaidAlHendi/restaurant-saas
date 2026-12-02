@@ -6,7 +6,6 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  ConfirmDialog,
   EmptyState,
   PageHeader,
   Skeleton,
@@ -14,6 +13,9 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   cn,
 } from '@app/ui';
 
@@ -25,6 +27,7 @@ import { OrgStatusBadge } from './OrgStatusBadge.js';
 import { OverviewTab } from './OverviewTab.js';
 import { PLAN_TONE } from './plan-summary.js';
 import { PlanBanner } from './PlanBanner.js';
+import { StatusDialog } from './StatusDialog.js';
 import { SummaryStrip } from './SummaryStrip.js';
 import { TeamTab } from './TeamTab.js';
 import { useRestaurantDetailPage } from './use-restaurant-detail-page.js';
@@ -116,35 +119,35 @@ export default function RestaurantDetailPage() {
             >
               {t('restaurants.activate')}
             </Button>
-            <Button
-              variant={vm.isSuspended ? 'default' : 'outline'}
-              disabled={!vm.canManageStatus || !vm.canChangeStatus}
-              title={vm.canManageStatus ? undefined : t('restaurants.superOnly')}
-              onClick={() => {
-                vm.setConfirmOpen(true);
-              }}
-            >
-              {vm.isSuspended ? t('restaurants.reactivate') : t('restaurants.suspend')}
-            </Button>
+            {vm.canChangeStatus ? (
+              vm.canManageStatus ? (
+                <Button
+                  variant={vm.isSuspended ? 'default' : 'outline'}
+                  onClick={vm.openStatusDialog}
+                >
+                  {vm.isSuspended ? t('restaurants.reactivate') : t('restaurants.suspend')}
+                </Button>
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    {/* A disabled button gets no hover events, so the span carries the tooltip. */}
+                    <span tabIndex={0}>
+                      <Button variant="outline" disabled>
+                        {vm.isSuspended ? t('restaurants.reactivate') : t('restaurants.suspend')}
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{t('restaurants.superOnly')}</TooltipContent>
+                </Tooltip>
+              )
+            ) : null}
           </div>
         }
       />
 
       <ActivateDialog vm={vm} name={restaurant.name} />
 
-      <ConfirmDialog
-        open={vm.confirmOpen}
-        onOpenChange={vm.setConfirmOpen}
-        variant={vm.isSuspended ? 'default' : 'destructive'}
-        title={t(vm.isSuspended ? 'restaurants.reactivateTitle' : 'restaurants.suspendTitle', {
-          name: restaurant.name,
-        })}
-        description={t(vm.isSuspended ? 'restaurants.reactivateBody' : 'restaurants.suspendBody')}
-        confirmLabel={vm.isSuspended ? t('restaurants.reactivate') : t('restaurants.suspend')}
-        cancelLabel={t('common.cancel')}
-        onConfirm={vm.confirmStatusChange}
-        isConfirming={vm.isChangingStatus}
-      />
+      <StatusDialog vm={vm} name={restaurant.name} />
 
       <PlanBanner vm={vm} restaurant={restaurant} />
 

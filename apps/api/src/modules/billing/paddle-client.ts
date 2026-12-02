@@ -12,10 +12,7 @@ export type PaddleCancelSubscriptionBody = {
 };
 
 export interface PaddleClient {
-  updateSubscription(
-    subscriptionId: string,
-    body: PaddleUpdateSubscriptionBody,
-  ): Promise<void>;
+  updateSubscription(subscriptionId: string, body: PaddleUpdateSubscriptionBody): Promise<void>;
   cancelSubscriptionAtPeriodEnd(
     subscriptionId: string,
     body: PaddleCancelSubscriptionBody,

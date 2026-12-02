@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { ADMIN_DRIZZLE, type AdminDrizzleDb, type AdminDrizzleTx } from '../../core/db/admin-db.tokens';
+import {
+  ADMIN_DRIZZLE,
+  type AdminDrizzleDb,
+  type AdminDrizzleTx,
+} from '../../core/db/admin-db.tokens';
 import { auditLogs } from '../../core/db/schema/admin';
 import { newUuidV7 } from '../../lib/uuid';
 import type { AdminContext } from './admin-context';
@@ -23,20 +27,21 @@ export class WithAdminService {
 
   async withAdmin<T>(
     actor: Pick<AdminContext, 'adminUserId' | 'role' | 'ip'>,
-    audit: AuditEntry,
+    audit: AuditEntry | ((result: T) => AuditEntry),
     fn: (tx: AdminDrizzleTx) => Promise<T>,
   ): Promise<T> {
     return this.db.transaction(async (tx) => {
       const result = await fn(tx);
+      const entry = typeof audit === 'function' ? audit(result) : audit;
       await tx.insert(auditLogs).values({
         id: newUuidV7(),
         adminUserId: actor.adminUserId,
         actorRole: actor.role,
-        action: audit.action,
-        targetType: audit.targetType ?? null,
-        targetId: audit.targetId ?? null,
-        orgId: audit.orgId ?? null,
-        payload: audit.payload ?? {},
+        action: entry.action,
+        targetType: entry.targetType ?? null,
+        targetId: entry.targetId ?? null,
+        orgId: entry.orgId ?? null,
+        payload: entry.payload ?? {},
         ip: actor.ip ?? null,
       });
       return result;

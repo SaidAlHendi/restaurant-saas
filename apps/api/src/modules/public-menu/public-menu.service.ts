@@ -1,6 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import type { PublicDisplayPayload, PublicMenuPayload, PublicMenuQuery, PublicSitemapResponse, PublicTablePayload } from '@app/shared';
+import type {
+  PublicDisplayPayload,
+  PublicMenuPayload,
+  PublicMenuQuery,
+  PublicSitemapResponse,
+  PublicTablePayload,
+} from '@app/shared';
 import {
   effectiveMenuTheme,
   MENU_LOOK_FEATURE,
@@ -120,11 +126,7 @@ export class PublicMenuService {
     const requestedLocale = query.locale;
     const defaultLocale = resolved.default_locale;
     let effectiveLocale = defaultLocale;
-    if (
-      multilang &&
-      requestedLocale !== undefined &&
-      resolved.locales.includes(requestedLocale)
-    ) {
+    if (multilang && requestedLocale !== undefined && resolved.locales.includes(requestedLocale)) {
       effectiveLocale = requestedLocale;
     }
     const parsedLocale = publicMenuLocaleSchema.safeParse(effectiveLocale);
@@ -165,10 +167,7 @@ export class PublicMenuService {
         menuBranchId,
       );
       const productIds = productRows.map((p) => p.id);
-      const groupLinkRows = await this.repo.listProductModifierGroupsForProductIds(
-        tx,
-        productIds,
-      );
+      const groupLinkRows = await this.repo.listProductModifierGroupsForProductIds(tx, productIds);
       const groupIds = [...new Set(groupLinkRows.map((r) => r.group.id))];
       const modifierRows = await this.repo.listActiveModifiersForGroupIds(tx, groupIds);
 

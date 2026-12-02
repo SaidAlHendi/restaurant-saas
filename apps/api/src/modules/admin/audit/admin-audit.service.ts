@@ -1,10 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, desc, eq, ilike, or, type SQL } from 'drizzle-orm';
-import {
-  pageMeta,
-  type AdminAuditListQuery,
-  type AdminAuditListResponse,
-} from '@app/shared';
+import { pageMeta, type AdminAuditListQuery, type AdminAuditListResponse } from '@app/shared';
 
 import { ADMIN_DRIZZLE, type AdminDrizzleDb } from '../../../core/db/admin-db.tokens';
 import { adminUsers, auditLogs } from '../../../core/db/schema/admin';
