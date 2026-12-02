@@ -52,14 +52,17 @@ export type MappedTransactionEvent = {
   providerCustomerId: string | null;
 };
 
-export type MappedWebhookEvent = MappedSubscriptionEvent | MappedTransactionEvent | {
-  kind: 'ignored';
-  eventId: string;
-  eventType: string;
-  occurredAt: Date;
-  orgIdRaw: unknown;
-  orgSigRaw: unknown;
-};
+export type MappedWebhookEvent =
+  | MappedSubscriptionEvent
+  | MappedTransactionEvent
+  | {
+      kind: 'ignored';
+      eventId: string;
+      eventType: string;
+      occurredAt: Date;
+      orgIdRaw: unknown;
+      orgSigRaw: unknown;
+    };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
@@ -177,8 +180,7 @@ export function mapPaddleWebhookPayload(
   }
 
   const planKey = priceId !== null ? planKeyForPriceId(priceMap, priceId) : null;
-  const planId =
-    planKey !== null && planKey !== 'free' ? planIdForPlanKey(planKey) : null;
+  const planId = planKey !== null && planKey !== 'free' ? planIdForPlanKey(planKey) : null;
 
   const period = asRecord(data['current_billing_period']);
   const currentPeriodEnd = period !== null ? parseDate(period['ends_at']) : null;
@@ -189,9 +191,7 @@ export function mapPaddleWebhookPayload(
   const paddleStatus = readString(data, 'status') ?? eventType.replace('subscription.', '');
   const trialDates = asRecord(data['trial_dates']);
   const trialEndsAt =
-    trialDates !== null
-      ? parseDate(trialDates['ends_at'])
-      : parseDate(data['trial_ends_at']);
+    trialDates !== null ? parseDate(trialDates['ends_at']) : parseDate(data['trial_ends_at']);
 
   return {
     kind: 'subscription',

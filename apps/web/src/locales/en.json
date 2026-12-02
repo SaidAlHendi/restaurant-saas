@@ -1537,5 +1537,15 @@
     },
     "actions": "Order actions",
     "pagerShort": "Pager"
+  },
+  "accountBlocked": {
+    "suspended": {
+      "title": "This account is suspended",
+      "body": "Access to this restaurant has been paused. Please contact support to get it back."
+    },
+    "cancelled": {
+      "title": "This account is cancelled",
+      "body": "This restaurant's account has been cancelled. Please contact support."
+    }
   }
 }

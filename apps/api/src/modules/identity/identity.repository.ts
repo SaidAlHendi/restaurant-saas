@@ -2,12 +2,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { Injectable } from '@nestjs/common';
 
 import { authSessions, users } from '../../core/db/schema/identity';
-import {
-  memberships,
-  organizations,
-  rolePermissions,
-  roles,
-} from '../../core/db/schema/tenancy';
+import { memberships, organizations, rolePermissions, roles } from '../../core/db/schema/tenancy';
 import type { DrizzleTx } from '../../core/db/with-org';
 
 function firstInsertedRow<T>(rows: T[]): T {
@@ -39,7 +34,10 @@ export class IdentityRepository {
   }
 
   async updateUserLastOrg(tx: DrizzleTx, userId: string, orgId: string) {
-    await tx.update(users).set({ lastOrgId: orgId, updatedAt: new Date() }).where(eq(users.id, userId));
+    await tx
+      .update(users)
+      .set({ lastOrgId: orgId, updatedAt: new Date() })
+      .where(eq(users.id, userId));
   }
 
   async updateUserLastLogin(tx: DrizzleTx, userId: string) {
@@ -50,10 +48,7 @@ export class IdentityRepository {
   }
 
   async updateUserPasswordHash(tx: DrizzleTx, userId: string, passwordHash: string) {
-    await tx
-      .update(users)
-      .set({ passwordHash, updatedAt: new Date() })
-      .where(eq(users.id, userId));
+    await tx.update(users).set({ passwordHash, updatedAt: new Date() }).where(eq(users.id, userId));
   }
 
   async updateUserProfile(

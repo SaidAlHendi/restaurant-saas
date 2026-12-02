@@ -1831,33 +1831,23 @@
           }
         },
         {
-          "name": "Suspend org",
+          "name": "Set org status (suspend / reactivate)",
           "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/v1/admin/orgs/{{id}}/suspend",
-              "host": ["{{baseUrl}}"],
-              "path": ["v1", "admin", "orgs", "{{id}}", "suspend"]
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"suspended\",\n  \"reason\": \"Abuse reports from customers\"\n}"
             },
-            "description": "Guards: AdminAuthGuard, RequireAdminRole('super')."
-          }
-        },
-        {
-          "name": "Reactivate org",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
-            ],
             "url": {
-              "raw": "{{baseUrl}}/v1/admin/orgs/{{id}}/reactivate",
+              "raw": "{{baseUrl}}/v1/admin/orgs/{{id}}/status",
               "host": ["{{baseUrl}}"],
-              "path": ["v1", "admin", "orgs", "{{id}}", "reactivate"]
+              "path": ["v1", "admin", "orgs", "{{id}}", "status"]
             },
-            "description": "Guards: AdminAuthGuard, RequireAdminRole('super')."
+            "description": "Guards: AdminAuthGuard, RequireAdminRole('super'). status is 'suspended' or 'active' (reactivate); reason 3-500 chars, kept in the audit log. 409 ADMIN_ORG_STATUS_UNCHANGED, 422 ADMIN_ORG_STATUS_LOCKED (cancelled). Returns the org detail."
           }
         },
         {

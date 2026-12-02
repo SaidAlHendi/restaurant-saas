@@ -95,7 +95,10 @@ describe('sessionReducer', () => {
     const twoBranches: MeResponse = {
       ...sampleMe,
       currentBranchId: null,
-      branches: [...sampleMe.branches, { id: picked, name: 'Second', slug: 'second', isActive: true }],
+      branches: [
+        ...sampleMe.branches,
+        { id: picked, name: 'Second', slug: 'second', isActive: true },
+      ],
     };
     let state = sessionReducer(undefined, setCurrentBranchId(picked));
     state = sessionReducer(state, hydrateFromMe(twoBranches));

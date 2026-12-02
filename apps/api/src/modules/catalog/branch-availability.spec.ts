@@ -60,7 +60,10 @@ describe('resolveBranchAvailability', () => {
         resolveBranchAvailability({
           scope: FULL,
           orgBranchIds: ORG,
-          input: { availableInAllBranches: false, branchIds: ['00000000-0000-4000-8000-0000000000ff'] },
+          input: {
+            availableInAllBranches: false,
+            branchIds: ['00000000-0000-4000-8000-0000000000ff'],
+          },
           current: null,
         }),
       ).toThrow(ValidationError);

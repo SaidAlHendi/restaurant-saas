@@ -174,7 +174,11 @@ export class ReportingRepository {
       GROUP BY p.method
     `);
     return result.rows.map((r) => {
-      const row = r as { method: PaymentMethod; payments_count: number; amount_minor: string | number };
+      const row = r as {
+        method: PaymentMethod;
+        payments_count: number;
+        amount_minor: string | number;
+      };
       return {
         method: row.method,
         paymentsCount: row.payments_count,

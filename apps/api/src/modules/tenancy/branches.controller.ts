@@ -42,7 +42,10 @@ export class BranchesController {
   @RequirePermission('branches.manage')
   @NotifyChange('branch')
   @Post(':branchId/display-link/rotate')
-  rotateDisplayLink(@Ctx() ctx: RequestContext, @Param('branchId', ParseUUIDPipe) branchId: string) {
+  rotateDisplayLink(
+    @Ctx() ctx: RequestContext,
+    @Param('branchId', ParseUUIDPipe) branchId: string,
+  ) {
     return this.branches.rotateDisplayLink(ctx, branchId);
   }
 

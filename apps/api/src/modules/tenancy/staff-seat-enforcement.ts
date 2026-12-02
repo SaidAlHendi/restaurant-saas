@@ -24,7 +24,11 @@ export async function assertUsersPerBranchSeats(
   }
 }
 
-export function branchesForNewMember(allBranches: boolean, branchIds: string[], activeBranchIds: string[]): string[] {
+export function branchesForNewMember(
+  allBranches: boolean,
+  branchIds: string[],
+  activeBranchIds: string[],
+): string[] {
   if (allBranches) {
     return activeBranchIds;
   }
@@ -38,9 +42,7 @@ export function branchesAddedByMembershipChange(
   nextBranchIds: string[],
   activeBranchIds: string[],
 ): string[] {
-  const prev = new Set(
-    previousAllBranches ? activeBranchIds : previousBranchIds,
-  );
+  const prev = new Set(previousAllBranches ? activeBranchIds : previousBranchIds);
   const next = nextAllBranches ? activeBranchIds : nextBranchIds;
   return next.filter((id) => !prev.has(id));
 }

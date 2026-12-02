@@ -24,10 +24,11 @@ function stateWith(permissions: string[], accessToken: string | null, hasUser: b
       role: null,
       permissions,
       branches: [],
-    allBranches: true,
+      allBranches: true,
       orgs: [],
       entitlements: null,
       currentBranchId: null,
+      accountBlocked: null,
     },
     api: {} as RootState['api'],
   };

@@ -24,7 +24,9 @@ export class ProductListQueryDto extends createZodDto(productListQuerySchema) {}
 export class CreateProductBodyDto extends createZodDto(createProductBodySchema) {}
 export class PatchProductBodyDto extends createZodDto(patchProductBodySchema) {}
 export class ReorderProductsBodyDto extends createZodDto(reorderProductsBodySchema) {}
-export class SetProductModifierGroupsBodyDto extends createZodDto(setProductModifierGroupsBodySchema) {}
+export class SetProductModifierGroupsBodyDto extends createZodDto(
+  setProductModifierGroupsBodySchema,
+) {}
 
 export class CreateModifierGroupBodyDto extends createZodDto(createModifierGroupBodySchema) {}
 export class PatchModifierGroupBodyDto extends createZodDto(patchModifierGroupBodySchema) {}

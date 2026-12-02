@@ -15,7 +15,12 @@ import {
 } from '@app/shared';
 
 import { MENU_CACHE_PURGER, type MenuCachePurger } from '../../core/cache/menu-cache-purger';
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../core/errors/app-errors';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '../../core/errors/app-errors';
 import { CLOCK, type Clock } from '../../core/clock/clock.tokens';
 import { DRIZZLE, type DrizzleDb } from '../../core/db/db.module';
 import type { organizations } from '../../core/db/schema/tenancy';
@@ -26,7 +31,11 @@ import { withOrg } from '../../core/db/with-org';
 import type { RequestContext } from '../../core/context/request-context';
 import type { ObjectStorage } from '../../core/storage/object-storage';
 import { OBJECT_STORAGE } from '../../core/storage/storage.tokens';
-import { coverUrlsFromKey, logoUrlFromKey, menuThemeFromRow } from '../public-menu/public-menu.mapper';
+import {
+  coverUrlsFromKey,
+  logoUrlFromKey,
+  menuThemeFromRow,
+} from '../public-menu/public-menu.mapper';
 import { purgeMenuCacheNow, scheduleMenuCachePurge } from '../public-menu/public-menu-cache.util';
 
 import { OrgLogoService } from './org-logo.service';
@@ -124,7 +133,11 @@ export class OrgSettingsService {
       const nextDefaultLocale = body.defaultLocale ?? org.defaultLocale;
 
       if (!nextLocales.includes(nextDefaultLocale as OrgLocaleCode)) {
-        throw new ValidationError('defaultLocale must be included in locales', {}, 'VALIDATION_ERROR');
+        throw new ValidationError(
+          'defaultLocale must be included in locales',
+          {},
+          'VALIDATION_ERROR',
+        );
       }
 
       const baseChanged =
@@ -207,7 +220,9 @@ export class OrgSettingsService {
           throw new NotFoundError();
         }
         const priorKey = org.logoKey;
-        const updated = await this.tenancyRepo.updateOrganization(tx, orgId, { logoKey: primaryKey });
+        const updated = await this.tenancyRepo.updateOrganization(tx, orgId, {
+          logoKey: primaryKey,
+        });
         if (!updated) {
           throw new NotFoundError();
         }
@@ -359,7 +374,8 @@ export class OrgSettingsService {
     if (!displayCurrencyTouched(body)) {
       return {};
     }
-    const requested = body.displayCurrency === undefined ? org.displayCurrency : body.displayCurrency;
+    const requested =
+      body.displayCurrency === undefined ? org.displayCurrency : body.displayCurrency;
     const nextCurrency = requested === org.defaultCurrency ? null : requested;
     if (nextCurrency === null) {
       if (body.exchangeRate !== undefined) {

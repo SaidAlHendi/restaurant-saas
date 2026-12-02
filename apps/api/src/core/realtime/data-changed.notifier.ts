@@ -28,7 +28,13 @@ export class DataChangedNotifier {
         const version = Date.now();
         for (const { id: branchId } of rows) {
           const payload: DataChangedPayload = { scope, branchId, version };
-          await this.outbox.write(tx, { orgId, branchId, type: DATA_CHANGED_EVENT, aggregateId: orgId, payload });
+          await this.outbox.write(tx, {
+            orgId,
+            branchId,
+            type: DATA_CHANGED_EVENT,
+            aggregateId: orgId,
+            payload,
+          });
         }
       });
     } catch (err: unknown) {

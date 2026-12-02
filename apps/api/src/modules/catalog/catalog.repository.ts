@@ -55,7 +55,11 @@ function firstRow<T>(rows: T[]): T {
 
 @Injectable()
 export class CatalogRepository {
-  async listCategories(tx: DrizzleTx, orgId: string, window?: { limit: number; offset: number } | null) {
+  async listCategories(
+    tx: DrizzleTx,
+    orgId: string,
+    window?: { limit: number; offset: number } | null,
+  ) {
     const query = tx
       .select()
       .from(categories)
@@ -287,7 +291,11 @@ export class CatalogRepository {
   }
 
   /** Groups with how many modifiers they hold and how many (non-deleted) products use them. */
-  async listModifierGroups(tx: DrizzleTx, orgId: string, window?: { limit: number; offset: number } | null) {
+  async listModifierGroups(
+    tx: DrizzleTx,
+    orgId: string,
+    window?: { limit: number; offset: number } | null,
+  ) {
     // Inside the subqueries Drizzle would print a bare "id" (the inner table's), so the outer
     // group id is written out qualified.
     const outerGroupId = sql.raw('"modifier_groups"."id"');

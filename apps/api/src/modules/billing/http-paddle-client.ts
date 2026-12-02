@@ -16,9 +16,7 @@ export class HttpPaddleClient implements PaddleClient {
 
   constructor(@Inject(ENV) private readonly env: Env) {
     this.baseUrl =
-      env.PADDLE_ENV === 'production'
-        ? 'https://api.paddle.com'
-        : 'https://api.sandbox.paddle.com';
+      env.PADDLE_ENV === 'production' ? 'https://api.paddle.com' : 'https://api.sandbox.paddle.com';
   }
 
   async updateSubscription(
@@ -46,11 +44,7 @@ export class HttpPaddleClient implements PaddleClient {
     return { url };
   }
 
-  private async request<T = unknown>(
-    method: string,
-    path: string,
-    body: unknown,
-  ): Promise<T> {
+  private async request<T = unknown>(method: string, path: string, body: unknown): Promise<T> {
     const apiKey = this.env.PADDLE_API_KEY;
     if (apiKey === undefined) {
       throw new PaddleProviderError('Paddle API key is not configured', null, 502);
@@ -101,10 +95,6 @@ export class HttpPaddleClient implements PaddleClient {
     this.logger.warn(
       `Paddle non-2xx: ${method} ${path} status=${String(response.status)} code=${paddleErrorCode ?? 'unknown'}`,
     );
-    throw new PaddleProviderError(
-      'Paddle request failed',
-      paddleErrorCode,
-      response.status,
-    );
+    throw new PaddleProviderError('Paddle request failed', paddleErrorCode, response.status);
   }
 }

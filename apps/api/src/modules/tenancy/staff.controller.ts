@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, ParseUUIDPipe, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Put,
+  ParseUUIDPipe,
+  Query,
+} from '@nestjs/common';
 
 import { Authenticated } from '../../core/auth/authenticated.decorator';
 import { RequirePermission } from '../../core/permissions/require-permission.decorator';
@@ -43,14 +54,20 @@ export class StaffController {
   @RequirePermission('staff.manage')
   @NotifyChange('staff')
   @Post(':membershipId/invite/regenerate')
-  regenerateInvite(@Ctx() ctx: RequestContext, @Param('membershipId', ParseUUIDPipe) membershipId: string) {
+  regenerateInvite(
+    @Ctx() ctx: RequestContext,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+  ) {
     return this.staff.regenerateInvite(ctx, membershipId);
   }
 
   @RequirePermission('staff.manage')
   @NotifyChange('staff')
   @Delete(':membershipId/invite')
-  revokeInvite(@Ctx() ctx: RequestContext, @Param('membershipId', ParseUUIDPipe) membershipId: string) {
+  revokeInvite(
+    @Ctx() ctx: RequestContext,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+  ) {
     return this.staff.revokeInvite(ctx, membershipId);
   }
 
@@ -67,7 +84,10 @@ export class StaffController {
 
   @RequirePermission('org.manage')
   @Get(':membershipId/permissions')
-  getPermissions(@Ctx() ctx: RequestContext, @Param('membershipId', ParseUUIDPipe) membershipId: string) {
+  getPermissions(
+    @Ctx() ctx: RequestContext,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+  ) {
     return this.staff.getPermissionOverrides(ctx, membershipId);
   }
 
@@ -96,7 +116,10 @@ export class StaffController {
   @Authenticated()
   @NotifyChange('staff')
   @Delete(':membershipId/pin')
-  deletePin(@Ctx() ctx: RequestContext, @Param('membershipId', ParseUUIDPipe) membershipId: string) {
+  deletePin(
+    @Ctx() ctx: RequestContext,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+  ) {
     return this.staff.deletePin(ctx, membershipId);
   }
 }

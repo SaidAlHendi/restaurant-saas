@@ -34,10 +34,7 @@ function generatePairingCode(): string {
   return code;
 }
 
-function toListItem(
-  device: typeof posDevices.$inferSelect,
-  branchName: string,
-): PosDeviceListItem {
+function toListItem(device: typeof posDevices.$inferSelect, branchName: string): PosDeviceListItem {
   return {
     id: device.id,
     name: device.name,

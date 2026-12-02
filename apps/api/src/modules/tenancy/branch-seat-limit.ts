@@ -5,10 +5,7 @@ export type BranchSeatMembership = {
   branchIds: string[];
 };
 
-export function countBranchSeats(
-  memberships: BranchSeatMembership[],
-  branchId: string,
-): number {
+export function countBranchSeats(memberships: BranchSeatMembership[], branchId: string): number {
   let count = 0;
   for (const m of memberships) {
     if (m.status !== 'active' && m.status !== 'invited') {

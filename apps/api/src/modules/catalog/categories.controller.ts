@@ -43,10 +43,7 @@ export class CategoriesController {
 
   @RequirePermission('menu.manage')
   @Delete(':categoryId')
-  remove(
-    @Ctx() ctx: RequestContext,
-    @Param('categoryId', CatalogPathIdPipe) categoryId: string,
-  ) {
+  remove(@Ctx() ctx: RequestContext, @Param('categoryId', CatalogPathIdPipe) categoryId: string) {
     return this.categories.remove(ctx, categoryId);
   }
 }

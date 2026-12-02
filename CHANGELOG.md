@@ -9,6 +9,7 @@ All notable user-facing changes to Sahtain. Format follows [Keep a Changelog](ht
 - Customers can scan the QR code on their receipt to follow their order live (Received, Preparing, Ready, Picked up) with the pickup number, in Arabic or English, with sound and vibration when it is ready. The link stops working a day after the order is finished. Included in all paid plans.
 
 ### Changed
+- A suspended or cancelled restaurant now sees a clear "account suspended, contact support" page (Arabic and English) instead of errors, and cannot get a new session until it is reactivated. Platform admins must now give a reason when suspending or reactivating a restaurant.
 - The cashier's Take payment window is bigger and has an on-screen number pad for the cash amount, so the keyboard no longer pops up. It has two buttons: Record payment, and Pay + print, which also prints the receipt. A receipt is no longer printed automatically after paying.
 - The order items list shows the base price of an item above its extras.
 - Platform admin dashboard: the Restaurants, Paying subscriptions (formerly Active subscriptions), Trials and Churn cards and the suspended restaurants row now open the matching list and are marked as clickable. The subscriptions list can filter by paying subscriptions and canceled in the last 30 days.

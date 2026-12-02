@@ -2,7 +2,13 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import { adminOrgStatusSchema, DEFAULT_PAGE_SIZE, type AdminOrgListItem, type AdminOrgStatus, intlLocaleForUi } from '@app/shared';
+import {
+  adminOrgStatusSchema,
+  DEFAULT_PAGE_SIZE,
+  type AdminOrgListItem,
+  type AdminOrgStatus,
+  intlLocaleForUi,
+} from '@app/shared';
 
 import { useListRestaurantsQuery } from './restaurants.api.js';
 
@@ -54,7 +60,10 @@ export function useRestaurantsPage() {
     [setParams],
   );
 
-  const numberFormat = useMemo(() => new Intl.NumberFormat(intlLocaleForUi(i18n.language)), [i18n.language]);
+  const numberFormat = useMemo(
+    () => new Intl.NumberFormat(intlLocaleForUi(i18n.language)),
+    [i18n.language],
+  );
   const dateFormat = useMemo(
     () => new Intl.DateTimeFormat(intlLocaleForUi(i18n.language), { dateStyle: 'medium' }),
     [i18n.language],

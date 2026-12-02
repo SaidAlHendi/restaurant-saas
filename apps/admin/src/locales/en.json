@@ -183,7 +183,7 @@
     "reactivate": "Reactivate",
     "superOnly": "Only super admins can change a restaurant's status",
     "suspendTitle": "Suspend {{name}}?",
-    "suspendBody": "Staff lose access immediately and the public menu stops working until the restaurant is reactivated.",
+    "suspendBody": "Staff can no longer sign in or use the POS and kitchen screens, and the public menu is hidden. Open sessions stop working on their next request. Billing is not changed.",
     "reactivateTitle": "Reactivate {{name}}?",
     "reactivateBody": "Staff can sign in again and the public menu is restored.",
     "suspended": "Restaurant suspended",
@@ -353,7 +353,14 @@
       "devices": "Paired POS devices",
       "staff": "Staff besides the owner",
       "orders": "Orders taken"
-    }
+    },
+    "reasonLabel": "Reason (kept in the audit log)",
+    "reasonHint": "{{min}} to {{max}} characters.",
+    "statusErrorForbidden": "Only super admins can change a restaurant's status.",
+    "statusErrorNotFound": "This restaurant no longer exists.",
+    "statusErrorLocked": "A cancelled restaurant cannot be changed here.",
+    "statusErrorUnchanged": "The status already changed. The page was refreshed.",
+    "statusErrorReason": "The reason must be 3 to 500 characters."
   },
   "users": {
     "title": "Users",

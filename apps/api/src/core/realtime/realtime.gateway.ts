@@ -12,8 +12,7 @@ import { AuthContextService } from '../../modules/identity/auth-context.service'
 
 import { branchRoom, displayRoom, orgRoom, userRoom } from './realtime-rooms';
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function authField(auth: unknown, key: string): unknown {
   if (typeof auth !== 'object' || auth === null) {
@@ -89,8 +88,7 @@ export class RealtimeGateway implements OnGatewayInit {
       sql`SELECT org_id, branch_id, org_status FROM public.public_resolve_display(${token})`,
     );
     const row = result.rows[0] as
-      | { org_id: string; branch_id: string; org_status: string }
-      | undefined;
+      { org_id: string; branch_id: string; org_status: string } | undefined;
     if (!row || row.org_status === 'cancelled' || row.org_status === 'suspended') {
       throw new UnauthorizedError('UNAUTHORIZED', 'Invalid display address');
     }
@@ -138,7 +136,10 @@ export class RealtimeGateway implements OnGatewayInit {
     if (err instanceof ValidationError) {
       return new Error('UNAUTHORIZED');
     }
-    this.logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'socket auth failed');
+    this.logger.warn(
+      { err: err instanceof Error ? err.message : String(err) },
+      'socket auth failed',
+    );
     return new Error('UNAUTHORIZED');
   }
 }

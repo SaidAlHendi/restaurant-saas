@@ -19,7 +19,11 @@ export class ProductImageService {
 
   assertFileSize(size: number): void {
     if (size > MAX_BYTES) {
-      throw new ValidationError('File exceeds maximum size', { maxBytes: MAX_BYTES }, 'FILE_TOO_LARGE');
+      throw new ValidationError(
+        'File exceeds maximum size',
+        { maxBytes: MAX_BYTES },
+        'FILE_TOO_LARGE',
+      );
     }
   }
 

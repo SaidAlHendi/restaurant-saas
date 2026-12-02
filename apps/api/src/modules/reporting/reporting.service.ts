@@ -62,7 +62,12 @@ export class ReportingService {
         businessDate,
         conversion,
       );
-      const byMethodRows = await this.repo.loadPaymentsByMethod(tx, branchId, businessDate, conversion);
+      const byMethodRows = await this.repo.loadPaymentsByMethod(
+        tx,
+        branchId,
+        businessDate,
+        conversion,
+      );
       const topItems = await this.repo.loadTopItems(tx, branchId, businessDate, conversion);
 
       const salesMinor = rollup.salesMinor;

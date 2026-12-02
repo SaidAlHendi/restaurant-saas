@@ -109,7 +109,17 @@ apps/api/
   - First admin: `ADMIN_PASSWORD=... pnpm --filter @app/api admin:create --email you@example.com --role super`
     (runs as `app_owner`, never part of seed data).
 - Tenant auth rejects organizations with status `suspended` or `cancelled` (`ORG_SUSPENDED` / `ORG_CANCELLED`,
-  HTTP 403) on login, refresh, switch-org, accept-invite and every authenticated request.
+  HTTP 403) on login, refresh, switch-org, accept-invite and every authenticated request (access-token
+  path: `AuthContextService.buildFromAccessToken`, so an already issued token stops at the next request).
+  `apps/web` shows a full-page notice (`AccountBlockedNotice`) when it sees these codes.
+- `PATCH /v1/admin/orgs/:id/status` (`super` only), body `{ status: 'suspended' | 'active', reason }` (reason 3-500
+  chars). Suspend works from trial, active and past_due; reactivate only from suspended (back to `past_due` if the
+  subscription is past_due, else `active`). Same status or not suspended -> 409 `ADMIN_ORG_STATUS_UNCHANGED`;
+  cancelled -> 422 `ADMIN_ORG_STATUS_LOCKED`. One transaction (`withAdmin`) with a conditional `UPDATE ... WHERE status = from`
+  (two racing admins: one wins, one gets 409) and an `org.suspend` / `org.reactivate` audit row with
+  `{ from, to, reason }`. Returns the org detail. It does not revoke `auth_sessions` (`app_admin` has no grant there,
+  and must not get one): the status check on refresh and on every request is the lock. Suspending kicks open sockets.
+  Billing is untouched: the Paddle subscription keeps running while suspended.
 
 ## Orders (critical path)
 - `modules/ordering/state-machine.ts` exports `transitions` and `assertTransition(from, to, ctx)`.

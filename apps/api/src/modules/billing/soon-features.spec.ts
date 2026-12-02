@@ -23,7 +23,9 @@ describe('SOON_FEATURE_KEYS', () => {
   it('are not enforced anywhere in the API (remove the Soon label when a feature ships)', () => {
     const files = sourceFiles(SRC_ROOT).map((file) => ({ file, text: readFileSync(file, 'utf8') }));
     const enforced = SOON_FEATURE_KEYS.flatMap((key) =>
-      files.filter(({ text }) => enforcementPattern(key).test(text)).map(({ file }) => `${key} in ${file}`),
+      files
+        .filter(({ text }) => enforcementPattern(key).test(text))
+        .map(({ file }) => `${key} in ${file}`),
     );
     expect(enforced).toEqual([]);
   });

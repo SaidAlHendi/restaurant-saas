@@ -180,7 +180,7 @@ t(R, 'Billing plan gating', 'Plan change is written to the audit log', async (ct
 
 t(R, 'Restaurant suspension', 'Admin suspends the restaurant: staff cannot log in', async (ctx) => {
   needAdmin(ctx);
-  expectStatus(await ctx.admin.post(`/v1/admin/orgs/${ctx.orgId}/suspend`), 200);
+  expectStatus(await ctx.admin.patch(`/v1/admin/orgs/${ctx.orgId}/status`, { status: 'suspended', reason: 'e2e report check' }), 200);
   const { res } = await login(ctx.cashierEmail);
   assert.ok([401, 403].includes(res.status), `login while suspended returned ${res.status}`);
 });
@@ -193,7 +193,7 @@ t('Customer', 'Restaurant suspension', 'Suspended restaurant public menu is gone
 
 t(R, 'Restaurant suspension', 'Admin reactivates the restaurant: login and menu work again', async (ctx) => {
   needAdmin(ctx);
-  expectStatus(await ctx.admin.post(`/v1/admin/orgs/${ctx.orgId}/reactivate`), 200);
+  expectStatus(await ctx.admin.patch(`/v1/admin/orgs/${ctx.orgId}/status`, { status: 'active', reason: 'e2e report check' }), 200);
   const { res } = await login(ctx.cashierEmail);
   expectStatus(res, [200, 201]);
   expectStatus(await new Client().get(`/v1/public/menus/${ctx.orgSlug}`), 200);

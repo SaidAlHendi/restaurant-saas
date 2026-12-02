@@ -32,9 +32,13 @@ export class TablesService {
       throw new NotFoundError();
     }
     if (!branch.supportsDineIn) {
-      throw new BusinessRuleError('ORDER_TYPE_NOT_SUPPORTED', 'This branch does not offer dine-in', {
-        type: 'dine_in',
-      });
+      throw new BusinessRuleError(
+        'ORDER_TYPE_NOT_SUPPORTED',
+        'This branch does not offer dine-in',
+        {
+          type: 'dine_in',
+        },
+      );
     }
   }
 

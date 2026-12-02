@@ -159,12 +159,17 @@ export type AdminOrgDetail = z.infer<typeof adminOrgDetailSchema>;
 
 export const adminOrgIdParamSchema = z.object({ id: z.uuid() });
 
-/** Result of suspend / reactivate: the organization's new status. */
-export const adminOrgStatusChangeSchema = z.object({
-  id: z.uuid(),
-  status: adminOrgStatusSchema,
+/** Targets of the status endpoint: suspend a restaurant or let it work again. */
+export const ADMIN_ORG_STATUS_TARGETS = ['active', 'suspended'] as const;
+export const ADMIN_ORG_REASON_MIN = 3;
+export const ADMIN_ORG_REASON_MAX = 500;
+
+/** Body of PATCH /v1/admin/orgs/:id/status. The reason is stored in the audit log. */
+export const adminOrgStatusInputSchema = z.object({
+  status: z.enum(ADMIN_ORG_STATUS_TARGETS),
+  reason: z.string().trim().min(ADMIN_ORG_REASON_MIN).max(ADMIN_ORG_REASON_MAX),
 });
-export type AdminOrgStatusChange = z.infer<typeof adminOrgStatusChangeSchema>;
+export type AdminOrgStatusInput = z.infer<typeof adminOrgStatusInputSchema>;
 
 /**
  * Manual activation: the plan stays active until `until`, then the restaurant falls back to free.

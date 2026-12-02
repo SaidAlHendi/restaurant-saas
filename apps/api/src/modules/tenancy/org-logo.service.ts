@@ -30,7 +30,11 @@ export class OrgLogoService {
 
   assertFileSize(size: number): void {
     if (size > MAX_BYTES) {
-      throw new ValidationError('File exceeds maximum size', { maxBytes: MAX_BYTES }, 'FILE_TOO_LARGE');
+      throw new ValidationError(
+        'File exceeds maximum size',
+        { maxBytes: MAX_BYTES },
+        'FILE_TOO_LARGE',
+      );
     }
   }
 
@@ -51,7 +55,10 @@ export class OrgLogoService {
     return meta;
   }
 
-  async processAndUpload(orgId: string, buffer: Buffer): Promise<{ prefix: string; primaryKey: string }> {
+  async processAndUpload(
+    orgId: string,
+    buffer: Buffer,
+  ): Promise<{ prefix: string; primaryKey: string }> {
     await this.assertSupportedImage(buffer);
     const prefix = `orgs/${orgId}/logo/${newUuidV7()}`;
     const pipeline = sharp(buffer, { limitInputPixels: 40_000_000 }).rotate();
@@ -121,6 +128,8 @@ export class OrgLogoService {
       return;
     }
     const prefix = coverKey.replace(/-960\.webp$/, '');
-    await Promise.all(COVER_WIDTHS.map((width) => this.storage.delete(coverObjectKey(prefix, width))));
+    await Promise.all(
+      COVER_WIDTHS.map((width) => this.storage.delete(coverObjectKey(prefix, width))),
+    );
   }
 }

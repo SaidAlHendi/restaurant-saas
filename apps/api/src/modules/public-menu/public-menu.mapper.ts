@@ -1,10 +1,7 @@
 import type { LocalizedText, MenuTheme, PublicMenuPayload } from '@app/shared';
 import { DEFAULT_MENU_THEME, menuThemeSchema, pickLocalizedText } from '@app/shared';
 
-import {
-  imageUrlsFromPrefix,
-  type ObjectStorage,
-} from '../../core/storage/object-storage';
+import { imageUrlsFromPrefix, type ObjectStorage } from '../../core/storage/object-storage';
 import type { categories, modifierGroups, modifiers, products } from '../../core/db/schema/catalog';
 
 type CategoryRow = typeof categories.$inferSelect;
@@ -78,7 +75,10 @@ export function mapPublicCategory(
   };
 }
 
-export function logoUrlFromKey(storage: ObjectStorage, logoKey: string | null | undefined): string | null {
+export function logoUrlFromKey(
+  storage: ObjectStorage,
+  logoKey: string | null | undefined,
+): string | null {
   if (!logoKey) {
     return null;
   }

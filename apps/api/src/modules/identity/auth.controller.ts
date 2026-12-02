@@ -25,7 +25,11 @@ export class AuthController {
   @Public()
   @Throttle({ default: { limit: 5, ttl: 3600_000 } })
   @Post('signup')
-  signup(@Body() body: SignupBodyDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  signup(
+    @Body() body: SignupBodyDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     return this.auth.signup(body, req, res);
   }
 
@@ -49,7 +53,11 @@ export class AuthController {
   @Public()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('login')
-  login(@Body() body: LoginBodyDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  login(
+    @Body() body: LoginBodyDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     return this.auth.login(body, req, res);
   }
 
