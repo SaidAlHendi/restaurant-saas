@@ -4,6 +4,9 @@ import { Navigate, useLocation } from 'react-router-dom';
 
 import { Spinner } from '@app/ui';
 
+import { AccountBlockedNotice } from './AccountBlockedNotice.js';
+import { useAccountBlocked } from './use-account-blocked.js';
+
 import { useAppSelector } from '../../app/hooks.js';
 import { selectAccessToken, selectBootstrapDone } from './session.selectors.js';
 
@@ -12,6 +15,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation();
   const bootstrapDone = useAppSelector(selectBootstrapDone);
   const accessToken = useAppSelector(selectAccessToken);
+  const { blocked, logout, loggingOut } = useAccountBlocked();
 
   if (!bootstrapDone) {
     return (
@@ -19,6 +23,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         <Spinner label={t('common.loading')} />
       </div>
     );
+  }
+
+  if (blocked) {
+    return <AccountBlockedNotice reason={blocked} isLoggingOut={loggingOut} onLogout={logout} />;
   }
 
   if (!accessToken) {

@@ -1,3 +1,4 @@
+import type { FeatureKey, LimitKey } from '@app/shared';
 import type { LandingLocale } from '../../../lib/locale.js';
 import type { LandingImageName } from '../landing-media.generated.js';
 
@@ -41,7 +42,16 @@ export type PlanContent = {
   /** Text after the price, e.g. "/ month". Empty for the free plan. */
   unit: string;
   highlight: boolean;
-  features: string[];
+};
+
+/**
+ * One service in the plan table. Whether a plan has it comes from `PLAN_FEATURE_SEED`; `values`
+ * gives the text for limits ("Up to 40", "10"). A limit with no value for a plan is not included.
+ */
+export type PlanRow = {
+  key: FeatureKey | LimitKey;
+  label: string;
+  values?: Partial<Record<PlanKey, string>>;
 };
 
 export type PhotoKey = 'tablet' | 'room' | 'pasta' | 'pass' | 'tiramisu';
@@ -63,16 +73,22 @@ export type LandingContent = {
   hero: {
     wordmark: string;
     h1: string;
-    statement: string;
     body: string;
     cta: string;
     tabletTitle: string;
     tabletBody: string;
+    lead: string;
+    points: string[];
+    roomCaption: string;
   };
   photos: Record<PhotoKey, { alt: string; caption: string }>;
   flow: { tag: string; title: string; lead: string; stops: FlowStop[] };
   kitchen: { title: string; tickets: TicketContent[] };
-  plans: { title: string; lead: string; items: PlanContent[] };
+  plans: { title: string; lead: string; recommendedLabel: string;
+    soonLabel: string;
+    items: PlanContent[];
+    rows: PlanRow[];
+  };
   faq: { title: string; lead: string; items: Array<{ q: string; a: string }> };
   contact: { title: string; lead: string; emailLabel: string; emailCta: string };
   whatsapp: { label: string; message: string };
@@ -135,4 +151,6 @@ export type ThanksContent = {
   heading: string;
   body: string;
   back: string;
+  ticket: { label: string; status: string; steps: Array<{ qty: string; name: string }> };
+  photoAlt: string;
 };

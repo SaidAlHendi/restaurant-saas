@@ -11,9 +11,10 @@ The Sahtain platform owner or a trusted operator who administers the whole platf
 ## What super admins can do
 
 - Everything the **billing** and **support** roles can do.
-- Suspend a restaurant, which blocks its staff from signing in.
-- Reactivate a suspended restaurant.
-- Every suspend and reactivate action is written to the audit log.
+- Suspend a restaurant. Its staff can no longer sign in or use the POS and kitchen screens, open sessions stop at their next request, and the public menu is hidden. Staff see a "suspended, contact support" page. Billing is not changed.
+- Reactivate a suspended restaurant. Access returns, including for staff who were signed in.
+- Both actions need a reason (3 to 500 characters). Every suspend and reactivate is written to the audit log with that reason.
+- Cancelled restaurants cannot be suspended or reactivated from the admin app.
 
 ## What super admins cannot do
 

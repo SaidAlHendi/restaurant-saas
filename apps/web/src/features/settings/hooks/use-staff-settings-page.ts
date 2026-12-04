@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { StaffListItem, SystemRoleKey } from '@app/shared';
 import { toast } from '@app/ui';
 
+import { useClientListPage } from '../../../lib/pagination.js';
 import { showApiError } from '../../../lib/show-api-error.js';
 import { useAppSelector } from '../../../app/hooks.js';
 import {
@@ -262,6 +263,7 @@ export function useStaffSettingsPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | SystemRoleKey>('all');
+  const [branchFilter, setBranchFilter] = useState('all');
 
   const branchNameById = useMemo(
     () => new Map(sessionBranches.map((b) => [b.id, b.name])),
@@ -273,10 +275,13 @@ export function useStaffSettingsPage() {
     return keys.map((key) => ({ value: key, label: roleLabel(key) }));
   }, [data?.items, roleLabel]);
 
-  const rows: StaffTableRow[] = useMemo(() => {
+  const filteredMembers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    const items = (data?.items ?? []).filter((member) => {
+    return (data?.items ?? []).filter((member) => {
       if (roleFilter !== 'all' && member.roleKey !== roleFilter) {
+        return false;
+      }
+      if (branchFilter !== 'all' && !member.allBranches && !member.branchIds.includes(branchFilter)) {
         return false;
       }
       if (query === '') {
@@ -287,7 +292,16 @@ export function useStaffSettingsPage() {
         (member.email ?? '').toLowerCase().includes(query)
       );
     });
-    return items.map((member) => {
+  }, [data?.items, roleFilter, branchFilter, searchQuery]);
+  // The whole team stays loaded (owner count, "you" lookup, role filter), so the table pages locally.
+  const { pageItems, pagination } = useClientListPage(
+    filteredMembers,
+    t,
+    `${roleFilter}|${branchFilter}|${searchQuery}`,
+  );
+
+  const rows: StaffTableRow[] = useMemo(() => {
+    return pageItems.map((member) => {
       const actions = staffRowActions({
         actorMembershipId,
         actorRoleKey,
@@ -380,9 +394,7 @@ export function useStaffSettingsPage() {
     actorMembershipId,
     actorRoleKey,
     branchNameById,
-    roleFilter,
-    searchQuery,
-    data?.items,
+    pageItems,
     hasOrgManage,
     hasStaffManage,
     openEditForMember,
@@ -566,6 +578,7 @@ export function useStaffSettingsPage() {
     isLoading,
     isError,
     rows,
+    pagination,
     permissionsMember,
     onPermissionsClose: () => {
       setPermissionsMember(null);
@@ -577,6 +590,8 @@ export function useStaffSettingsPage() {
       setRoleFilter(value === 'all' ? 'all' : parseSystemRoleKey(value) ?? 'all');
     },
     roleFilterOptions,
+    branchFilter,
+    onBranchFilterChange: setBranchFilter,
     canAddStaff,
     branchOptions,
     inviteRoleOptions,
@@ -739,6 +754,8 @@ export function useStaffSettingsPage() {
       searchPlaceholder: t('settings.staff.searchPlaceholder'),
       allRoles: t('settings.staff.allRoles'),
       filterRole: t('settings.staff.filterRole'),
+      allBranchesFilter: t('settings.staff.allBranchesFilter'),
+      filterBranch: t('settings.staff.filterBranch'),
       actions: t('settings.staff.actions'),
       edit: t('settings.staff.edit'),
       permissions: t('settings.staff.permissions.action'),

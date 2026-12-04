@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 
 import { ENV, type Env } from '../config/config.module';
+import { captureJobError } from '../core/observability/sentry';
 import { OutboxPublisherService } from '../core/outbox/outbox-publisher.service';
 
 @Injectable()
@@ -73,6 +74,7 @@ export class OutboxPublisherJob implements OnModuleInit, OnModuleDestroy {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       this.logger.error({ err: message }, 'outbox publisher tick failed');
+      captureJobError(err, 'outbox-publisher');
     }
   }
 }

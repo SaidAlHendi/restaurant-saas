@@ -65,10 +65,9 @@ describe('directory pages', () => {
     vi.unstubAllGlobals();
   });
 
-  it('users: lists memberships and follows the cursor', async () => {
-    let page = 0;
+  it('users: lists memberships and pages with page numbers', async () => {
     const calls = stubFetch((url) => {
-      if (url.searchParams.get('cursor')) page = 2;
+      const page = Number(url.searchParams.get('page') ?? '1');
       return {
         items: [
           {
@@ -84,11 +83,14 @@ describe('directory pages', () => {
                 roleKey: 'owner',
                 roleName: 'Owner',
                 status: 'active',
+                branchNames: ['Downtown', 'Airport'],
               },
             ],
           },
         ],
-        nextCursor: page === 2 ? null : 'abc',
+        page,
+        pageSize: 1,
+        total: 2,
       };
     });
     renderAt('/users', <UsersPage />, '/users');
@@ -98,12 +100,29 @@ describe('directory pages', () => {
       `/restaurants/${ORG}`,
     );
     expect(screen.getByText('Owner')).toBeInTheDocument();
-    expect(calls[0]?.pathname).toBe('/v1/admin/users');
+    expect(screen.getByText('Downtown, Airport')).toBeInTheDocument();
+    expect(calls.some((url) => url.pathname === '/v1/admin/users')).toBe(true);
+
+    expect(calls[0]?.searchParams.get('page')).toBe('1');
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Second User')).toBeInTheDocument();
-    expect(calls.at(-1)?.searchParams.get('cursor')).toBe('abc');
+    expect(calls.at(-1)?.searchParams.get('page')).toBe('2');
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
+  it('users: sends role, restaurant and branch filters from the URL', async () => {
+    const calls = stubFetch((url) => {
+      if (url.pathname === `/v1/admin/orgs/${ORG}`) return {};
+      return { items: [], page: 1, pageSize: 10, total: 0 };
+    });
+    renderAt(`/users?role=cashier&orgId=${ORG}&branchId=${ID}`, <UsersPage />, '/users');
+    expect(await screen.findByText('No matching users')).toBeInTheDocument();
+    const call = calls.find((url) => url.pathname === '/v1/admin/users');
+    expect(call?.searchParams.get('role')).toBe('cashier');
+    expect(call?.searchParams.get('orgId')).toBe(ORG);
+    expect(call?.searchParams.get('branchId')).toBe(ID);
+    expect(screen.getByRole('combobox', { name: 'Branch' })).toBeInTheDocument();
   });
 
   it('subscriptions: sends status and plan filters from the URL', async () => {
@@ -121,6 +140,9 @@ describe('directory pages', () => {
           providerSubscriptionId: 'sub_123',
         },
       ],
+      page: 1,
+      pageSize: 10,
+      total: 1,
     }));
     renderAt(
       '/subscriptions?status=past_due&plan=restaurant',
@@ -134,10 +156,18 @@ describe('directory pages', () => {
   });
 
   it('subscriptions: trial_ending maps to the trialEnding flag', async () => {
-    const calls = stubFetch(() => ({ items: [] }));
+    const calls = stubFetch(() => ({ items: [], page: 1, pageSize: 10, total: 0 }));
     renderAt('/subscriptions?status=trial_ending', <SubscriptionsPage />, '/subscriptions');
     expect(await screen.findByText('No matching subscriptions')).toBeInTheDocument();
     expect(calls[0]?.searchParams.get('trialEnding')).toBe('true');
+    expect(calls[0]?.searchParams.has('status')).toBe(false);
+  });
+
+  it.each(['live', 'churned'])('subscriptions: %s maps to its own flag', async (flag) => {
+    const calls = stubFetch(() => ({ items: [], page: 1, pageSize: 10, total: 0 }));
+    renderAt(`/subscriptions?status=${flag}`, <SubscriptionsPage />, '/subscriptions');
+    expect(await screen.findByText('No matching subscriptions')).toBeInTheDocument();
+    expect(calls[0]?.searchParams.get(flag)).toBe('true');
     expect(calls[0]?.searchParams.has('status')).toBe(false);
   });
 
@@ -186,7 +216,9 @@ describe('directory pages', () => {
           ip: '10.0.0.1',
         },
       ],
-      nextCursor: null,
+      page: 1,
+      pageSize: 20,
+      total: 1,
     }));
     renderAt('/audit', <AuditPage />, '/audit');
     expect(await screen.findByText('org.suspend')).toBeInTheDocument();

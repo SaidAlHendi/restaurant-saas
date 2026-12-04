@@ -6,23 +6,20 @@ import type {
   AdminOrgActivateResult,
   AdminOrgDetail,
   AdminOrgStatus,
-  AdminOrgStatusChange,
+  AdminOrgStatusInput,
   AdminOrgListItem,
   AdminOrgListQuery,
   AdminOrgListResponse,
 } from '@app/shared';
 
-import {
-  ADMIN_DRIZZLE,
-  type AdminDrizzleDb,
-  type AdminDrizzleTx,
-} from '../../../core/db/admin-db.tokens';
+import { ADMIN_DRIZZLE, type AdminDrizzleDb } from '../../../core/db/admin-db.tokens';
 import { plans, subscriptions } from '../../../core/db/schema/billing';
 import { branches, memberships, organizations, roles } from '../../../core/db/schema/tenancy';
 import { users } from '../../../core/db/schema/identity';
-import { ConflictError, NotFoundError } from '../../../core/errors/app-errors';
+import { BusinessRuleError, ConflictError, NotFoundError } from '../../../core/errors/app-errors';
 import type { AdminContext } from '../admin-context';
 import { WithAdminService } from '../with-admin.service';
+import { loadOrgDetails } from './admin-org-details.queries';
 
 /** Escapes LIKE wildcards so a search for "50%" does not match everything. */
 function likePattern(term: string): string {
@@ -78,35 +75,29 @@ export class AdminOrgsService {
       .limit(1);
     const grantablePlans = (
       await this.db
-        .select({ key: plans.key, currency: plans.currency })
+        .select({ key: plans.key, name: plans.name, currency: plans.currency })
         .from(plans)
         .where(inArray(plans.key, [...ADMIN_GRANT_PLAN_KEYS]))
         .orderBy(plans.sortOrder)
-    ).map((p) => ({ key: p.key as (typeof ADMIN_GRANT_PLAN_KEYS)[number], currency: p.currency }));
-    const orgBranches = await this.db
-      .select({
-        id: branches.id,
-        name: branches.name,
-        slug: branches.slug,
-        isActive: branches.isActive,
-      })
-      .from(branches)
-      .where(eq(branches.orgId, id))
-      .orderBy(asc(branches.createdAt));
-    const [members] = await this.db
-      .select({ total: count() })
-      .from(memberships)
-      .where(eq(memberships.orgId, id));
+    ).map((p) => ({
+      key: p.key as (typeof ADMIN_GRANT_PLAN_KEYS)[number],
+      name: p.name,
+      currency: p.currency,
+    }));
+    const details = await loadOrgDetails(this.db, id);
 
     return {
       ...(item as AdminOrgListItem),
       defaultCurrency: org.defaultCurrency,
       defaultLocale: org.defaultLocale,
       locales: org.locales,
-      memberCount: members?.total ?? 0,
+      memberCount: details.team.length,
+      displayCurrency: org.displayCurrency,
+      exchangeRate: org.exchangeRate,
       subscription: subscription
         ? {
             status: subscription.status,
+            provider: subscription.provider,
             branchQuantity: subscription.branchQuantity,
             trialEndsAt: subscription.trialEndsAt?.toISOString() ?? null,
             currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() ?? null,
@@ -117,30 +108,79 @@ export class AdminOrgsService {
           }
         : null,
       grantablePlans,
-      branches: orgBranches,
+      ...details,
     };
   }
 
-  /** Blocks tenant access. Only trial, active and past_due restaurants can be suspended. */
-  suspend(id: string, actor: AdminContext): Promise<AdminOrgStatusChange> {
-    return this.changeStatus(id, actor, 'org.suspend', ['trial', 'active', 'past_due'], () =>
-      Promise.resolve('suspended'),
-    );
-  }
-
   /**
-   * Restores access. The status before the suspension is not stored, so it is rebuilt from the
-   * subscription: past_due stays past_due, everything else becomes active.
+   * Suspends a restaurant (from trial, active or past_due) or reactivates it (from suspended).
+   * The status before a suspension is not stored, so reactivating rebuilds it from the subscription:
+   * past_due stays past_due, everything else becomes active. Cancelled restaurants are locked.
+   * Does not touch the subscription or Paddle: billing keeps running while suspended.
    */
-  reactivate(id: string, actor: AdminContext): Promise<AdminOrgStatusChange> {
-    return this.changeStatus(id, actor, 'org.reactivate', ['suspended'], async (tx) => {
-      const [sub] = await tx
-        .select({ status: subscriptions.status })
-        .from(subscriptions)
-        .where(eq(subscriptions.orgId, id))
-        .limit(1);
-      return sub?.status === 'past_due' ? 'past_due' : 'active';
-    });
+  async setStatus(
+    id: string,
+    input: AdminOrgStatusInput,
+    actor: AdminContext,
+  ): Promise<AdminOrgDetail> {
+    await this.withAdmin.withAdmin(
+      actor,
+      (change: { from: AdminOrgStatus; to: AdminOrgStatus }) => ({
+        action: change.to === 'suspended' ? 'org.suspend' : 'org.reactivate',
+        targetType: 'organization',
+        targetId: id,
+        orgId: id,
+        payload: { from: change.from, to: change.to, reason: input.reason },
+      }),
+      async (tx) => {
+        const [current] = await tx
+          .select({ status: organizations.status })
+          .from(organizations)
+          .where(eq(organizations.id, id))
+          .limit(1);
+        if (!current) throw new NotFoundError('Restaurant not found');
+        const from = current.status;
+        if (from === 'cancelled') {
+          throw new BusinessRuleError(
+            'ADMIN_ORG_STATUS_LOCKED',
+            'A cancelled restaurant cannot be changed here',
+            { status: from },
+          );
+        }
+        const suspending = input.status === 'suspended';
+        if (suspending ? from === 'suspended' : from !== 'suspended') {
+          throw new ConflictError(
+            suspending ? 'The restaurant is already suspended' : 'The restaurant is not suspended',
+            { status: from },
+            'ADMIN_ORG_STATUS_UNCHANGED',
+          );
+        }
+        let to: AdminOrgStatus = 'suspended';
+        if (!suspending) {
+          const [sub] = await tx
+            .select({ status: subscriptions.status })
+            .from(subscriptions)
+            .where(eq(subscriptions.orgId, id))
+            .limit(1);
+          to = sub?.status === 'past_due' ? 'past_due' : 'active';
+        }
+        // Conditional update: of two admins racing, the second finds the status already changed.
+        const updated = await tx
+          .update(organizations)
+          .set({ status: to })
+          .where(and(eq(organizations.id, id), eq(organizations.status, from)))
+          .returning({ id: organizations.id });
+        if (updated.length === 0) {
+          throw new ConflictError(
+            'The restaurant status just changed, reload and try again',
+            {},
+            'ADMIN_ORG_STATUS_UNCHANGED',
+          );
+        }
+        return { from, to };
+      },
+    );
+    return this.get(id);
   }
 
   /**
@@ -213,52 +253,6 @@ export class AdminOrgsService {
           })
           .where(eq(subscriptions.orgId, id));
         return { id, planKey: input.planKey, currentPeriodEnd: until.toISOString() };
-      },
-    );
-  }
-
-  /**
-   * The conditional UPDATE makes the transition atomic: a concurrent change leaves zero rows and the
-   * transaction rolls back, so no audit row is written for a change that did not happen.
-   */
-  private changeStatus(
-    id: string,
-    actor: AdminContext,
-    action: string,
-    allowedFrom: AdminOrgStatus[],
-    nextStatus: (tx: AdminDrizzleTx) => Promise<AdminOrgStatus>,
-  ): Promise<AdminOrgStatusChange> {
-    return this.withAdmin.withAdmin(
-      actor,
-      { action, targetType: 'organization', targetId: id, orgId: id },
-      async (tx) => {
-        const [current] = await tx
-          .select({ status: organizations.status })
-          .from(organizations)
-          .where(eq(organizations.id, id))
-          .limit(1);
-        if (!current) throw new NotFoundError('Restaurant not found');
-        if (!allowedFrom.includes(current.status)) {
-          throw new ConflictError(
-            `Cannot ${action === 'org.suspend' ? 'suspend' : 'reactivate'} a restaurant that is ${current.status}`,
-            { status: current.status },
-            'ORG_STATUS_CONFLICT',
-          );
-        }
-        const status = await nextStatus(tx);
-        const updated = await tx
-          .update(organizations)
-          .set({ status })
-          .where(and(eq(organizations.id, id), eq(organizations.status, current.status)))
-          .returning({ id: organizations.id });
-        if (updated.length === 0) {
-          throw new ConflictError(
-            'Restaurant status changed, reload and try again',
-            {},
-            'ORG_STATUS_CONFLICT',
-          );
-        }
-        return { id, status };
       },
     );
   }

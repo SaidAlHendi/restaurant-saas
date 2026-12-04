@@ -22,14 +22,20 @@ export class MeService {
   ) {}
 
   async getMe(ctx: RequestContext) {
-    const user = await this.db.transaction(async (tx) => this.identityRepo.findUserById(tx, ctx.userId));
+    const user = await this.db.transaction(async (tx) =>
+      this.identityRepo.findUserById(tx, ctx.userId),
+    );
 
     const org = await withOrg(this.db, ctx.orgId, async (tx) =>
       this.tenancyRepo.findOrganizationById(tx, ctx.orgId),
     );
 
     const { role, branches, allBranches } = await withOrg(this.db, ctx.orgId, async (tx) => {
-      const membership = await this.identityRepo.findMembershipForUserOrg(tx, ctx.userId, ctx.orgId);
+      const membership = await this.identityRepo.findMembershipForUserOrg(
+        tx,
+        ctx.userId,
+        ctx.orgId,
+      );
       const roleRow = membership
         ? await this.tenancyRepo.findRoleById(tx, membership.roleId)
         : undefined;
@@ -83,6 +89,8 @@ export class MeService {
         name: b.name,
         slug: b.slug,
         isActive: b.isActive,
+        supportsDineIn: b.supportsDineIn,
+        supportsTakeaway: b.supportsTakeaway,
       })),
       orgs,
       allBranches,

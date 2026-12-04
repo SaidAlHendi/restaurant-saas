@@ -19,6 +19,10 @@ export const posMenuBranchSchema = z.object({
   acceptsCard: z.boolean(),
   /** Branch setting AND the plan includes `ordering.pager`. */
   pagerEnabled: z.boolean(),
+  /** The plan includes the customer order-status page, so receipts carry its QR code. */
+  statusPageEnabled: z.boolean(),
+  supportsDineIn: z.boolean(),
+  supportsTakeaway: z.boolean(),
 });
 
 export const posMenuOrgSchema = z.object({

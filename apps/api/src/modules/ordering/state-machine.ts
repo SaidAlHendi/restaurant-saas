@@ -8,6 +8,17 @@ export type StatusTransition = {
   permission: PermissionKey;
 };
 
+/**
+ * Orders still in progress: a draft (pay-before-send, awaiting payment) or one moving through the
+ * kitchen. Everything else (completed, cancelled, refunded) is finished.
+ */
+export const OPEN_ORDER_STATUSES: readonly OrderStatus[] = [
+  'draft',
+  'placed',
+  'preparing',
+  'ready',
+];
+
 const ALLOWED: StatusTransition[] = [
   { from: 'draft', to: 'cancelled', permission: 'orders.create' },
   { from: 'placed', to: 'preparing', permission: 'orders.update_status' },
@@ -29,11 +40,10 @@ const UNDO_ALLOWED: StatusTransition[] = [
 /** Manager/owner fix after the Undo window: a completed order goes back to Ready. */
 export function assertReopenTransition(from: OrderStatus, to: OrderStatus): StatusTransition {
   if (from !== 'completed' || to !== 'ready') {
-    throw new BusinessRuleError(
-      'ORDER_INVALID_TRANSITION',
-      `Cannot reopen from ${from} to ${to}`,
-      { from, to },
-    );
+    throw new BusinessRuleError('ORDER_INVALID_TRANSITION', `Cannot reopen from ${from} to ${to}`, {
+      from,
+      to,
+    });
   }
   return { from, to, permission: 'orders.reopen' };
 }
@@ -41,11 +51,10 @@ export function assertReopenTransition(from: OrderStatus, to: OrderStatus): Stat
 export function assertUndoTransition(from: OrderStatus, to: OrderStatus): StatusTransition {
   const transition = UNDO_ALLOWED.find((t) => t.from === from && t.to === to);
   if (!transition) {
-    throw new BusinessRuleError(
-      'ORDER_INVALID_TRANSITION',
-      `Cannot undo from ${from} to ${to}`,
-      { from, to },
-    );
+    throw new BusinessRuleError('ORDER_INVALID_TRANSITION', `Cannot undo from ${from} to ${to}`, {
+      from,
+      to,
+    });
   }
   return transition;
 }
@@ -66,7 +75,9 @@ export function assertTransition(from: OrderStatus, to: OrderStatus): StatusTran
   return transition;
 }
 
-export function itemStatusForOrderStatus(status: OrderStatus): 'pending' | 'preparing' | 'ready' | null {
+export function itemStatusForOrderStatus(
+  status: OrderStatus,
+): 'pending' | 'preparing' | 'ready' | null {
   if (status === 'preparing') {
     return 'preparing';
   }

@@ -2,11 +2,17 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import { adminOrgStatusSchema, type AdminOrgListItem, type AdminOrgStatus, intlLocaleForUi } from '@app/shared';
+import {
+  adminOrgStatusSchema,
+  DEFAULT_PAGE_SIZE,
+  type AdminOrgListItem,
+  type AdminOrgStatus,
+  intlLocaleForUi,
+} from '@app/shared';
 
 import { useListRestaurantsQuery } from './restaurants.api.js';
 
-export const RESTAURANTS_PAGE_SIZE = 20;
+export const RESTAURANTS_PAGE_SIZE = DEFAULT_PAGE_SIZE;
 export const ALL_STATUSES = 'all';
 
 function parsePage(value: string | null): number {
@@ -54,8 +60,10 @@ export function useRestaurantsPage() {
     [setParams],
   );
 
-  const pageCount = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
-  const numberFormat = useMemo(() => new Intl.NumberFormat(intlLocaleForUi(i18n.language)), [i18n.language]);
+  const numberFormat = useMemo(
+    () => new Intl.NumberFormat(intlLocaleForUi(i18n.language)),
+    [i18n.language],
+  );
   const dateFormat = useMemo(
     () => new Intl.DateTimeFormat(intlLocaleForUi(i18n.language), { dateStyle: 'medium' }),
     [i18n.language],
@@ -66,7 +74,6 @@ export function useRestaurantsPage() {
     q,
     status: status ?? ALL_STATUSES,
     page,
-    pageCount,
     items: data?.items ?? [],
     total: data?.total ?? 0,
     isLoading: isFetching && !data,

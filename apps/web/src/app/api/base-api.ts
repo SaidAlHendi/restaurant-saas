@@ -9,8 +9,15 @@ import {
 import { refreshResponseSchema } from '@app/shared';
 
 import type { RootState } from '../store.js';
-import { setAccessToken, clearSession } from '../../features/session/session.slice.js';
-import { selectAccessToken, selectCurrentBranchId } from '../../features/session/session.selectors.js';
+import {
+  setAccessToken,
+  setAccountBlocked,
+  clearSession,
+} from '../../features/session/session.slice.js';
+import {
+  selectAccessToken,
+  selectCurrentBranchId,
+} from '../../features/session/session.selectors.js';
 import { runAuthRefresh } from '../../lib/auth-refresh-lock.js';
 
 export function apiBaseUrl(): string {
@@ -55,6 +62,11 @@ async function performRefresh(api: {
   });
   if (!response.ok) {
     api.dispatch(clearSession());
+    if (response.status === 403) {
+      const body: unknown = await response.json().catch(() => null);
+      const blocked = blockedReason({ status: 403, data: body });
+      if (blocked) api.dispatch(setAccountBlocked(blocked));
+    }
     return null;
   }
   const json: unknown = await response.json();
@@ -67,12 +79,23 @@ async function performRefresh(api: {
   return parsed.data.accessToken;
 }
 
+/** The API refuses every call of a suspended or cancelled restaurant with one of these codes. */
+function blockedReason(error: FetchBaseQueryError | undefined): 'suspended' | 'cancelled' | null {
+  if (error?.status !== 403 || typeof error.data !== 'object' || error.data === null) return null;
+  const code = (error.data as { error?: { code?: unknown } }).error?.code;
+  if (code === 'ORG_SUSPENDED') return 'suspended';
+  if (code === 'ORG_CANCELLED') return 'cancelled';
+  return null;
+}
+
 const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (
   args,
   api,
   extraOptions,
 ) => {
   let result = await rawBaseQuery(args, api, extraOptions);
+  const blocked = blockedReason(result.error);
+  if (blocked) api.dispatch(setAccountBlocked(blocked));
   if (result.error?.status !== 401) {
     return result;
   }

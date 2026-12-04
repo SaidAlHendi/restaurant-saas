@@ -1,3 +1,4 @@
+import './instrument';
 import 'reflect-metadata';
 
 import { NestFactory } from '@nestjs/core';
@@ -19,6 +20,10 @@ async function bootstrap(): Promise<void> {
   app.enableCors({
     origin: env.CORS_ORIGINS?.split(',').map((s) => s.trim()) ?? env.NODE_ENV !== 'production',
     credentials: true,
+    // The order-status page polls cross-origin with If-None-Match: let it read the ETag and
+    // reuse the preflight instead of sending one before every poll.
+    exposedHeaders: ['ETag'],
+    maxAge: 600,
   });
   app.enableShutdownHooks();
 

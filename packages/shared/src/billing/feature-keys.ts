@@ -14,8 +14,12 @@ export const FEATURE_KEYS = [
   'roles.custom',
   'ordering.table_qr',
   'ordering.pager',
+  'ordering.status_page',
   'api.access',
 ] as const;
+
+/** The feature that unlocks a custom public menu look (presets, layouts, hero, cover, brand colour). */
+export const MENU_LOOK_FEATURE = 'menu.branding' satisfies (typeof FEATURE_KEYS)[number];
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
@@ -49,6 +53,7 @@ export const PLAN_FEATURE_SEED: Record<
     { key: 'menu.multilang', limitValue: null },
     { key: 'menu.branding', limitValue: null },
     { key: 'menu.table_qr', limitValue: null },
+    { key: 'ordering.status_page', limitValue: null },
     { key: 'limit.users_per_branch', limitValue: 1 },
   ],
   restaurant: [
@@ -59,6 +64,7 @@ export const PLAN_FEATURE_SEED: Record<
     { key: 'kds.access', limitValue: null },
     { key: 'reports.basic', limitValue: null },
     { key: 'ordering.pager', limitValue: null },
+    { key: 'ordering.status_page', limitValue: null },
     { key: 'limit.users_per_branch', limitValue: 10 },
     { key: 'limit.devices_per_branch', limitValue: 4 },
   ],
@@ -77,6 +83,7 @@ export const PLAN_FEATURE_SEED: Record<
     { key: 'roles.custom', limitValue: null },
     { key: 'ordering.table_qr', limitValue: null },
     { key: 'ordering.pager', limitValue: null },
+    { key: 'ordering.status_page', limitValue: null },
     { key: 'api.access', limitValue: null },
   ],
 };

@@ -1,7 +1,7 @@
-import { and, asc, count, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { Injectable } from '@nestjs/common';
 
-import type { OrderListCursor } from '../../lib/order-list-cursor';
+import { OPEN_ORDER_STATUSES } from './state-machine';
 import { escapeLikePattern } from '../../lib/sql-like';
 import type { DrizzleTx } from '../../core/db/with-org';
 import {
@@ -15,6 +15,7 @@ import {
   payments,
 } from '../../core/db/schema/ordering';
 import type { OrderItemStatus, OrderStatus, OrderType, PaymentMethod } from '@app/shared';
+import { COUNTED_ORDER_STATUSES } from '../reporting/daily-report.utils';
 
 function firstRow<T>(rows: T[]): T {
   const row = rows[0];
@@ -24,9 +25,27 @@ function firstRow<T>(rows: T[]): T {
   return row;
 }
 
+export interface OrderListFilters {
+  status?: OrderStatus;
+  businessDate?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  type?: OrderType;
+  paymentMethod?: PaymentMethod;
+  activeOnly?: boolean;
+  countedOnly?: boolean;
+  unpaidOnly?: boolean;
+  todayOnlyBusinessDate?: string;
+  q?: string;
+}
+
 @Injectable()
 export class OrderingRepository {
-  async listTables(tx: DrizzleTx, branchId: string, window?: { limit: number; offset: number } | null) {
+  async listTables(
+    tx: DrizzleTx,
+    branchId: string,
+    window?: { limit: number; offset: number } | null,
+  ) {
     const query = tx
       .select()
       .from(diningTables)
@@ -184,8 +203,7 @@ export class OrderingRepository {
     branchId: string,
     opts: { status?: OrderStatus; activeOnly?: boolean; before: string },
   ): Promise<number | undefined> {
-    const open: OrderStatus[] = ['draft', 'placed', 'preparing', 'ready'];
-    if (opts.status !== undefined && !open.includes(opts.status)) {
+    if (opts.status !== undefined && !OPEN_ORDER_STATUSES.includes(opts.status)) {
       return undefined;
     }
     if (opts.status === undefined && opts.activeOnly !== true) {
@@ -197,33 +215,31 @@ export class OrderingRepository {
       .where(
         and(
           eq(orders.branchId, branchId),
-          opts.status !== undefined ? eq(orders.status, opts.status) : inArray(orders.status, open),
+          opts.status !== undefined
+            ? eq(orders.status, opts.status)
+            : inArray(orders.status, [...OPEN_ORDER_STATUSES]),
           sql`${orders.businessDate} < ${opts.before}::date`,
         ),
       );
     return rows[0]?.c ?? 0;
   }
 
-  async listOrders(
-    tx: DrizzleTx,
-    branchId: string,
-    opts: {
-      status?: OrderStatus;
-      businessDate?: string;
-      dateFrom?: string;
-      dateTo?: string;
-      type?: OrderType;
-      paymentMethod?: PaymentMethod;
-      activeOnly?: boolean;
-      todayOnlyBusinessDate?: string;
-      q?: string;
-      cursor?: OrderListCursor;
-      limit: number;
-    },
-  ) {
+  private orderListConditions(branchId: string, opts: OrderListFilters) {
     const conditions = [eq(orders.branchId, branchId)];
     if (opts.activeOnly) {
-      conditions.push(inArray(orders.status, ['draft', 'placed', 'preparing', 'ready']));
+      conditions.push(inArray(orders.status, [...OPEN_ORDER_STATUSES]));
+    }
+    if (opts.countedOnly || opts.unpaidOnly) {
+      conditions.push(inArray(orders.status, [...COUNTED_ORDER_STATUSES]));
+    }
+    if (opts.unpaidOnly) {
+      conditions.push(
+        sql`${orders.totalMinor} > (
+          SELECT COALESCE(SUM(p.amount_minor), 0) FROM payments p
+          WHERE p.order_id = ${orders.id}
+            AND p.status = 'captured'
+        )`,
+      );
     }
     if (opts.status) {
       conditions.push(eq(orders.status, opts.status));
@@ -268,17 +284,14 @@ export class OrderingRepository {
         );
       }
     }
-    if (opts.cursor) {
-      conditions.push(
-        or(
-          lt(orders.createdAt, new Date(opts.cursor.createdAt)),
-          and(
-            eq(orders.createdAt, new Date(opts.cursor.createdAt)),
-            lt(orders.id, opts.cursor.id),
-          ),
-        ) ?? sql`true`,
-      );
-    }
+    return and(...conditions);
+  }
+
+  async listOrders(
+    tx: DrizzleTx,
+    branchId: string,
+    opts: OrderListFilters & { limit: number; offset: number },
+  ) {
     return tx
       .select({
         order: orders,
@@ -286,9 +299,19 @@ export class OrderingRepository {
       })
       .from(orders)
       .leftJoin(diningTables, eq(orders.tableId, diningTables.id))
-      .where(and(...conditions))
+      .where(this.orderListConditions(branchId, opts))
       .orderBy(desc(orders.createdAt), desc(orders.id))
-      .limit(opts.limit + 1);
+      .limit(opts.limit)
+      .offset(opts.offset);
+  }
+
+  async countListedOrders(tx: DrizzleTx, branchId: string, opts: OrderListFilters) {
+    const rows = await tx
+      .select({ c: count() })
+      .from(orders)
+      .leftJoin(diningTables, eq(orders.tableId, diningTables.id))
+      .where(this.orderListConditions(branchId, opts));
+    return rows[0]?.c ?? 0;
   }
 
   async capturedPaymentMethodsForOrders(
@@ -388,9 +411,7 @@ export class OrderingRepository {
     const rows = await tx
       .select()
       .from(payments)
-      .where(
-        and(eq(payments.orderId, orderId), eq(payments.clientPaymentId, clientPaymentId)),
-      )
+      .where(and(eq(payments.orderId, orderId), eq(payments.clientPaymentId, clientPaymentId)))
       .limit(1);
     return rows[0];
   }
@@ -505,12 +526,7 @@ export class OrderingRepository {
     await tx
       .update(orderItems)
       .set({ status: target })
-      .where(
-        and(
-          eq(orderItems.orderId, orderId),
-          inArray(orderItems.status, fromStatuses),
-        ),
-      );
+      .where(and(eq(orderItems.orderId, orderId), inArray(orderItems.status, fromStatuses)));
   }
 
   /** Whole-order Ready: marks every open item ready; returns the items it changed. */
@@ -518,7 +534,9 @@ export class OrderingRepository {
     const open = await tx
       .select({ id: orderItems.id, status: orderItems.status })
       .from(orderItems)
-      .where(and(eq(orderItems.orderId, orderId), inArray(orderItems.status, ['pending', 'preparing'])));
+      .where(
+        and(eq(orderItems.orderId, orderId), inArray(orderItems.status, ['pending', 'preparing'])),
+      );
     if (open.length > 0) {
       await tx
         .update(orderItems)
@@ -554,7 +572,11 @@ export class OrderingRepository {
   }
 
   async findBillStatus(tx: DrizzleTx, billId: string): Promise<'open' | 'closed' | undefined> {
-    const rows = await tx.select({ status: bills.status }).from(bills).where(eq(bills.id, billId)).limit(1);
+    const rows = await tx
+      .select({ status: bills.status })
+      .from(bills)
+      .where(eq(bills.id, billId))
+      .limit(1);
     return rows[0]?.status;
   }
 

@@ -5,6 +5,41 @@ All notable user-facing changes to Sahtain. Format follows [Keep a Changelog](ht
 ## Unreleased
 
 ### Added
+- Customers can turn on a phone notification on the order status page and are told when their order is ready, even with the browser closed. On iPhone, the page first has to be added to the Home Screen, and it shows how, also in Chrome and Firefox. The customer can turn the notification off again. Included in all paid plans.
+- Customers can scan the QR code on their receipt to follow their order live (Received, Preparing, Ready, Picked up) with the pickup number, in Arabic or English, with sound and vibration when it is ready. The link stops working a day after the order is finished. Included in all paid plans.
+
+### Changed
+- A suspended or cancelled restaurant now sees a clear "account suspended, contact support" page (Arabic and English) instead of errors, and cannot get a new session until it is reactivated. Platform admins must now give a reason when suspending or reactivating a restaurant.
+- The cashier's Take payment window is bigger and has an on-screen number pad for the cash amount, so the keyboard no longer pops up. It has two buttons: Record payment, and Pay + print, which also prints the receipt. A receipt is no longer printed automatically after paying.
+- The order items list shows the base price of an item above its extras.
+- Platform admin dashboard: the Restaurants, Paying subscriptions (formerly Active subscriptions), Trials and Churn cards and the suspended restaurants row now open the matching list and are marked as clickable. The subscriptions list can filter by paying subscriptions and canceled in the last 30 days.
+- Dashboard: the Sales, Orders, Unpaid and Cancelled cards now open the matching orders of the selected day. Cards you can click have a tinted background, a brand-colour border and an arrow.
+- Orders: new status filter “Counted in sales” (all orders except drafts, cancelled and refunded) and “Unpaid”, which also shows the amount still due.
+- The landing page footer no longer repeats the "Start your free trial" button; it stays in the top bar.
+- Orders (dashboard and POS), Menu → Products and the platform admin Users and Audit log lists now use page numbers (1, 2, 3 …) instead of "Load more", show 10 rows per page, and show the total count. Settings → Staff, Devices, Menu → Modifier groups and the admin Subscriptions list now have page numbers too.
+- Plans now list every service on the landing page, in Billing and in the docs; services that are not available yet (multiple branches, advanced reports and export, custom roles, ordering from the table QR, API access, device limit) carry a "Soon" badge.
+- The thank-you page on the landing site has a new look: your request shows as a kitchen ticket with the next three steps, beside a photo of the pass.
+- The FAQ page has a new look (every question is a kitchen ticket on a dark rail, next to a photo) and now answers 15 questions about pricing, the trial, the menu, the kitchen, staff, receipts and data.
+
+### Fixed
+- The Ready screen now updates the moment an order is ready, without a timer, and stops working right away when its address is changed.
+- Changes now show up instantly on screens that are already open, without reloading: staff, devices, tables, restaurant and branch settings, and plan changes. Screens no longer refresh on a timer.
+- When a platform admin suspends a restaurant, its logged-in users are signed out right away, and a plan change takes effect at once instead of after up to 30 seconds.
+- Dashboard: going back from the order list keeps the day you had selected.
+- Dashboard: clicking a row under recent orders now opens that order.
+- Platform admin and POS Orders, Bills and Tables: pages taller than the screen can be scrolled again, so the bottom rows and the page numbers are reachable.
+- Settings → Menu look: the page no longer shows a second scrollbar.
+- Settings → Menu look: the live preview now stays fully visible while you scroll through the options, and scrolls on its own if it is taller than the screen.
+- Landing page: the tablet photo in the "smoother shift" section is no longer cropped so tightly, so the whole POS screen shows.
+
+### Added
+- Settings → Staff: filter the team by branch.
+- Admin: the restaurant page now shows everything about a restaurant in tabs: orders and sales, branches and POS devices, team, plan limits and admin history.
+- Admin: filter the Users list by role, restaurant and branch, and see each person's branches in the table.
+- Menu look is part of the Menu plan and above: Free restaurants keep the default look. Owners can set a brand colour; Sahtain picks readable text and adjusts colours that are too close to the background. Downgrading keeps your saved look and brings it back when you upgrade.
+- Settings → Menu look: owners choose the colour style, dish layout, banner headline (English and Arabic), a cover photo shown in an arch next to the banner, an optional category ticker, a closing line in the footer and the search box of the public QR menu, with a live preview. Saving updates the menu for guests within minutes.
+- Restaurant and branch settings now warn before you leave the page with unsaved changes, so edits are no longer lost by accident.
+- Branch setting for **Dine-in (tables)** and **Takeaway**: switch off what a branch doesn't offer. The POS then shows only the available order type, and new tables and QR codes are blocked when dine-in is off. At least one must stay on, and a type can't be turned off while it has open orders (dine-in: or open table bills).
 - Reopen a completed order: managers and owners (and anyone the owner grants **Reopen completed orders**) can send a wrongly handed-over order back to Ready from the order sheet. Payment is unchanged; not possible once the table bill is closed.
 - Handing over an order: tap **Picked up** (takeaway) or **Served** (dine-in) on a ready order, with a 10-second Undo. Ready orders now stay on the POS, kitchen and Ready screens until handed over, and an unpaid one opens payment first.
 - Kitchen: tap **Ready** with a 5-second Undo, also straight from a New order. A lighter **Start** button on a New order moves it to Preparing. Undo keeps the items you had ticked.
@@ -15,6 +50,18 @@ All notable user-facing changes to Sahtain. Format follows [Keep a Changelog](ht
 - Edit the modifiers of a line already in the cart.
 
 ### Changed
+- The public QR menu has a new look: larger restaurant name, tappable dish rows with photo and price, and a cleaner category bar and language switch. It now supports four colour presets, three dish layouts (photo grid, list, text only), an optional hero headline and menu search.
+- Landing page: new first screen with a bigger headline, the trial button beside it, and a staggered photo layout with the cashier screen, dining room and kitchen.
+- QR codes page redesigned: the menu QR is a large featured panel, each table gets its own sign-style card, and every code has Download and Copy link buttons.
+- POS bill sheet and payment dialog redesigned: the action buttons no longer overlap, the amount due is shown large, and payment method is a simple toggle.
+- Rotating a table QR code now shows a spinner on the button and a success or error message.
+- The Tables pages (dashboard and POS) now show each table as a restaurant table with chairs around it, instead of a plain list or cards. On the POS the table is coloured by free, busy or settled.
+- Cancel and void errors on the POS (such as a wrong manager PIN or an order that already has payments) now appear as a pop-up message instead of inline text in the dialog.
+- Sidebar and main screen are now separate rounded panels instead of square-edged blocks.
+- Rounder corners across the app: buttons, cards, inputs and panels now have softer, larger radii.
+- Dark mode is now a deep black and gray with the same paprika accent as light mode, instead of the blue and pink palette.
+- Printed receipt redesigned: bold restaurant name, black order-number bar, itemised lines with quantities, a ruled grand total and a clear payment block.
+- Dashboard Orders: every filter now has a label above it (Status, Order type, Payment method, Date), so "All" is no longer ambiguous.
 - Numbers always use English digits (0-9), also in Arabic: prices, totals, dates, times, counts, and any number you type (Arabic-Indic digits are converted as you type).
 - Order details redesigned: one clear, colour-coded layout on the POS and the dashboard, with a progress bar, items grouped by guest seat, totals with the display-currency rate, payments, a timeline (including reopen and undo) and one big action button per status. Works in English and Arabic. The dashboard order page now has the same action buttons as the POS (except Add items), shown only for what you are allowed to do.
 - The kitchen display no longer has a Start button: ticking the first item starts the order.

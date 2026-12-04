@@ -26,6 +26,35 @@ html[dir='rtl'] .lp-root {
   color: var(--primary);
 }
 
+.lp-hero {
+  font-size: clamp(64px, 11vw, 190px);
+  line-height: 0.95;
+}
+
+html[lang='en'] .lp-hero {
+  font-size: clamp(64px, 10vw, 170px);
+  line-height: 0.92;
+  /* Narrow enough that each sentence breaks after its first word: Serve / more. / Stress / less. */
+  max-width: 4em;
+}
+
+.lp-sub {
+  font-size: clamp(32px, 3.3vw, 52px);
+  line-height: 1.1;
+}
+
+/* A neutral scrim keeps white type readable over any photo. */
+.lp-cap {
+  font-size: clamp(26px, 2.8vw, 44px);
+  line-height: 1.1;
+  background: linear-gradient(to top, rgb(20 12 9 / 0.75), transparent);
+}
+
+.lp-tilemark {
+  font-size: clamp(64px, 9.4vw, 150px);
+  line-height: 0.95;
+}
+
 .lp-stm {
   font-size: clamp(36px, 4.6vw, 76px);
   line-height: 1.08;
@@ -65,6 +94,13 @@ html[lang='en'] .lp-ghost {
   font-size: clamp(110px, 19vw, 290px);
 }
 
+/* Same torn top edge as the kitchen tickets, for the brand tile in the hero. */
+.lp-torn {
+  border-radius: 0 0 12px 12px;
+  padding-top: calc(1.5rem + 8px);
+  clip-path: polygon(0 0, 5% 8px, 10% 0, 15% 8px, 20% 0, 25% 8px, 30% 0, 35% 8px, 40% 0, 45% 8px, 50% 0, 55% 8px, 60% 0, 65% 8px, 70% 0, 75% 8px, 80% 0, 85% 8px, 90% 0, 95% 8px, 100% 0, 100% 100%, 0 100%);
+}
+
 /* Kitchen tickets with a torn top edge. */
 .lp-ticket {
   position: relative;
@@ -101,6 +137,11 @@ html[lang='en'] .lp-ghost {
 
 .lp-ticket[data-tone='cooking'] {
   background: var(--highlight);
+}
+
+.lp-ticket[data-tone='ready'] {
+  background: var(--accent);
+  color: var(--accent-foreground);
 }
 
 /* The curved line behind the product screens. Hidden on phones, where the cards stack. */

@@ -39,6 +39,7 @@ export class PosMenuService {
       }
 
       const pagerPlanOk = await this.entitlements.can(ctx.orgId, 'ordering.pager', tx);
+      const statusPageOk = await this.entitlements.can(ctx.orgId, 'ordering.status_page', tx);
 
       const categoryRows = await this.catalogRepo.listActiveCategoriesForPosMenu(
         tx,
@@ -87,6 +88,9 @@ export class PosMenuService {
           payBeforeSend: branch.payBeforeSend,
           acceptsCard: branch.acceptsCard,
           pagerEnabled: branch.pagerEnabled && pagerPlanOk,
+          statusPageEnabled: statusPageOk,
+          supportsDineIn: branch.supportsDineIn,
+          supportsTakeaway: branch.supportsTakeaway,
         },
         org: {
           name: org.name,

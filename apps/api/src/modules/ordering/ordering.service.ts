@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import { Inject, Injectable } from '@nestjs/common';
 
 import {
@@ -5,6 +7,7 @@ import {
   computeLineTotalMinor,
   computeOrderTotals,
   computePaymentStatus,
+  pageMeta,
   sortPaymentMethods,
 } from '@app/shared';
 import type {
@@ -33,8 +36,8 @@ import {
   ValidationError,
 } from '../../core/errors/app-errors';
 import { OutboxService } from '../../core/outbox/outbox.service';
+import { enqueueOrderReadyPush } from '../../core/push/push-event';
 import { computeBusinessDate } from '../../lib/business-date';
-import { decodeOrderListCursor, encodeOrderListCursor } from '../../lib/order-list-cursor';
 import { isPgUniqueViolation } from '../../lib/pg-errors';
 import { newUuidV7 } from '../../lib/uuid';
 import { CatalogOrderingService } from '../catalog/catalog-ordering.service';
@@ -129,7 +132,9 @@ export class OrderingService {
         return { order: detail, created: false };
       }
 
-      const branch = await this.tenancyRepo.findBranchById(tx, branchId);
+      // Shared lock, taken before the order-type guard: a concurrent change of the branch's order
+      // types waits for this order, and an order that starts after it sees the new flags.
+      const branch = await this.tenancyRepo.findBranchByIdLocked(tx, branchId, 'share');
       if (!branch || branch.orgId !== ctx.orgId) {
         throw new NotFoundError();
       }
@@ -144,7 +149,29 @@ export class OrderingService {
       }
 
       if (body.pagerNumber !== undefined && !branch.pagerEnabled) {
-        throw new BusinessRuleError('PAGER_DISABLED', 'Pager numbers are not enabled for this branch');
+        throw new BusinessRuleError(
+          'PAGER_DISABLED',
+          'Pager numbers are not enabled for this branch',
+        );
+      }
+
+      if (body.type === 'dine_in' && !branch.supportsDineIn) {
+        throw new BusinessRuleError(
+          'ORDER_TYPE_NOT_SUPPORTED',
+          'This branch does not offer dine-in',
+          {
+            type: body.type,
+          },
+        );
+      }
+      if (body.type === 'takeaway' && !branch.supportsTakeaway) {
+        throw new BusinessRuleError(
+          'ORDER_TYPE_NOT_SUPPORTED',
+          'This branch does not offer takeaway',
+          {
+            type: body.type,
+          },
+        );
       }
 
       let billId: string | null = null;
@@ -212,6 +239,7 @@ export class OrderingService {
         billId,
         customerName: body.customerName ?? null,
         pagerNumber: body.pagerNumber ?? null,
+        publicToken: randomBytes(16).toString('base64url'),
         notes: body.notes ?? null,
         subtotalMinor: totals.subtotalMinor,
         discountMinor: totals.discountMinor,
@@ -269,7 +297,14 @@ export class OrderingService {
           payload: { itemIds: createdItemIds },
           actorMembershipId: ctx.membershipId,
         });
-        await this.writeOutbox(tx, ctx.orgId, branchId, orderId, ORDER_EVENT_TYPES.drafted, inserted);
+        await this.writeOutbox(
+          tx,
+          ctx.orgId,
+          branchId,
+          orderId,
+          ORDER_EVENT_TYPES.drafted,
+          inserted,
+        );
       } else {
         await this.repo.insertOrderEvent(tx, {
           id: newUuidV7(),
@@ -281,7 +316,14 @@ export class OrderingService {
           payload: { itemIds: createdItemIds },
           actorMembershipId: ctx.membershipId,
         });
-        await this.writeOutbox(tx, ctx.orgId, branchId, orderId, ORDER_EVENT_TYPES.placed, inserted);
+        await this.writeOutbox(
+          tx,
+          ctx.orgId,
+          branchId,
+          orderId,
+          ORDER_EVENT_TYPES.placed,
+          inserted,
+        );
       }
 
       const detail = await this.loadOrderDetailInTx(tx, branchId, orderId);
@@ -301,14 +343,6 @@ export class OrderingService {
 
   async listOrders(ctx: RequestContext, branchId: string, query: OrderListQuery) {
     return withOrg(this.db, ctx.orgId, async (tx) => {
-      let cursor;
-      if (query.cursor) {
-        try {
-          cursor = decodeOrderListCursor(query.cursor);
-        } catch {
-          throw new ValidationError('Invalid cursor');
-        }
-      }
       const branch = await this.tenancyRepo.findBranchById(tx, branchId);
       if (!branch || branch.orgId !== ctx.orgId) {
         throw new NotFoundError();
@@ -321,7 +355,7 @@ export class OrderingService {
           dayStartHour: branch.dayStartHour,
         });
       }
-      const rows = await this.repo.listOrders(tx, branchId, {
+      const filters = {
         status: query.status,
         businessDate: query.businessDate,
         dateFrom: query.dateFrom,
@@ -329,27 +363,25 @@ export class OrderingService {
         type: query.type,
         paymentMethod: query.paymentMethod,
         activeOnly: query.activeOnly,
+        countedOnly: query.countedOnly,
+        unpaidOnly: query.unpaidOnly,
         todayOnlyBusinessDate,
         q: query.q,
-        cursor,
-        limit: query.limit,
-      });
-      const hasMore = rows.length > query.limit;
-      const page = hasMore ? rows.slice(0, query.limit) : rows;
+      };
+      const [page, total] = await Promise.all([
+        this.repo.listOrders(tx, branchId, {
+          ...filters,
+          limit: query.pageSize,
+          offset: (query.page - 1) * query.pageSize,
+        }),
+        this.repo.countListedOrders(tx, branchId, filters),
+      ]);
       const orderIds = page.map((r) => r.order.id);
       const counts = await this.repo.countItemsForOrders(tx, orderIds);
       const paidByOrder = await this.repo.sumCapturedMinorByOrderIds(tx, orderIds);
       const methodsByOrder = await this.repo.capturedPaymentMethodsForOrders(tx, orderIds);
-      const last = page[page.length - 1];
-      const nextCursor =
-        hasMore && last
-          ? encodeOrderListCursor({
-              createdAt: last.order.createdAt.toISOString(),
-              id: last.order.id,
-            })
-          : null;
       const hiddenOlderCount =
-        todayOnlyBusinessDate !== undefined && cursor === undefined && query.q === undefined
+        todayOnlyBusinessDate !== undefined && query.page === 1 && query.q === undefined
           ? await this.repo.countOlderOpenOrders(tx, branchId, {
               status: query.status,
               activeOnly: query.activeOnly,
@@ -367,7 +399,7 @@ export class OrderingService {
             sortPaymentMethods(methodsByOrder.get(row.order.id) ?? []),
           ),
         ),
-        nextCursor,
+        ...pageMeta(query, total),
       };
     });
   }
@@ -378,10 +410,7 @@ export class OrderingService {
     orderId: string,
     body: ChangeOrderStatusBody,
   ) {
-    if (
-      body.to === 'cancelled' &&
-      (body.reason === undefined || body.reason.trim().length === 0)
-    ) {
+    if (body.to === 'cancelled' && (body.reason === undefined || body.reason.trim().length === 0)) {
       throw new ValidationError('Cancel reason is required', {}, 'VALIDATION_ERROR');
     }
 
@@ -455,15 +484,15 @@ export class OrderingService {
         }
       }
 
-      if (
-        body.to === 'completed' &&
-        current.paymentStatus !== 'paid' &&
-        current.totalMinor !== 0
-      ) {
-        throw new BusinessRuleError('ORDER_NOT_PAID', 'Order must be fully paid before completing', {
-          orderId,
-          paymentStatus: current.paymentStatus,
-        });
+      if (body.to === 'completed' && current.paymentStatus !== 'paid' && current.totalMinor !== 0) {
+        throw new BusinessRuleError(
+          'ORDER_NOT_PAID',
+          'Order must be fully paid before completing',
+          {
+            orderId,
+            paymentStatus: current.paymentStatus,
+          },
+        );
       }
 
       if (body.to === 'cancelled' && (await this.repo.hasCapturedPayments(tx, orderId))) {
@@ -539,9 +568,7 @@ export class OrderingService {
           ...(body.reason ? { reason: body.reason } : {}),
           ...(body.undo === true ? { undo: true } : {}),
           ...(body.reopen === true ? { reopen: true } : {}),
-          ...(itemsMovedToReady !== undefined
-            ? { auto: false, itemsMovedToReady }
-            : {}),
+          ...(itemsMovedToReady !== undefined ? { auto: false, itemsMovedToReady } : {}),
           ...(body.undo !== true && current.status === 'ready' && body.to === 'completed'
             ? { handover: true }
             : {}),
@@ -551,6 +578,9 @@ export class OrderingService {
       });
 
       await this.writeOutbox(tx, ctx.orgId, branchId, orderId, eventType, updated);
+      if (body.to === 'ready') {
+        await enqueueOrderReadyPush(tx, this.outbox, { orgId: ctx.orgId, branchId, orderId });
+      }
 
       return this.loadOrderDetailInTx(tx, branchId, orderId);
     });
@@ -611,12 +641,7 @@ export class OrderingService {
     await this.repo.restoreItemsToPreparing(tx, orderId, ids);
   }
 
-  async addItems(
-    ctx: RequestContext,
-    branchId: string,
-    orderId: string,
-    body: AddOrderItemsBody,
-  ) {
+  async addItems(ctx: RequestContext, branchId: string, orderId: string, body: AddOrderItemsBody) {
     return withOrg(this.db, ctx.orgId, async (tx) => {
       const current = await this.repo.findOrderById(tx, branchId, orderId);
       if (!current) {
@@ -708,11 +733,7 @@ export class OrderingService {
         paymentStatus,
       );
       if (!updated) {
-        throw new ConflictError(
-          'Order version conflict',
-          {},
-          'ORDER_VERSION_CONFLICT',
-        );
+        throw new ConflictError('Order version conflict', {}, 'ORDER_VERSION_CONFLICT');
       }
 
       await this.repo.insertOrderEvent(tx, {
@@ -843,13 +864,7 @@ export class OrderingService {
         throw new NotFoundError();
       }
 
-      await this.repo.voidOrderItem(
-        tx,
-        itemId,
-        ctx.membershipId,
-        body.reason,
-        this.clock.now(),
-      );
+      await this.repo.voidOrderItem(tx, itemId, ctx.membershipId, body.reason, this.clock.now());
 
       const allItems = await this.repo.listOrderItemsWithModifiers(tx, orderId);
       const totals = computeOrderTotals({
@@ -873,11 +888,7 @@ export class OrderingService {
         paymentStatus,
       );
       if (!updated) {
-        throw new ConflictError(
-          'Order version conflict',
-          {},
-          'ORDER_VERSION_CONFLICT',
-        );
+        throw new ConflictError('Order version conflict', {}, 'ORDER_VERSION_CONFLICT');
       }
 
       await this.repo.insertOrderEvent(tx, {
@@ -965,24 +976,20 @@ export class OrderingService {
       const dueMinor = computeDueMinor(current.totalMinor, paidMinor);
 
       if (body.amountMinor <= 0 || body.amountMinor > dueMinor) {
-        throw new BusinessRuleError(
-          'PAYMENT_EXCEEDS_DUE',
-          'Payment amount exceeds amount due',
-          { amountMinor: body.amountMinor, dueMinor },
-        );
+        throw new BusinessRuleError('PAYMENT_EXCEEDS_DUE', 'Payment amount exceeds amount due', {
+          amountMinor: body.amountMinor,
+          dueMinor,
+        });
       }
 
       const cash =
-        body.method === 'cash' ? resolveCashAmounts(body, current.currency, moneyDisplayForOrder(current)) : null;
+        body.method === 'cash'
+          ? resolveCashAmounts(body, current.currency, moneyDisplayForOrder(current))
+          : null;
 
       if (current.version !== body.expectedVersion) {
-        throw new ConflictError(
-          'Order version conflict',
-          {},
-          'ORDER_VERSION_CONFLICT',
-        );
+        throw new ConflictError('Order version conflict', {}, 'ORDER_VERSION_CONFLICT');
       }
-
 
       const inserted = await this.repo.insertPayment(tx, {
         id: newUuidV7(),
@@ -1022,11 +1029,7 @@ export class OrderingService {
         );
       }
       if (!updated) {
-        throw new ConflictError(
-          'Order version conflict',
-          {},
-          'ORDER_VERSION_CONFLICT',
-        );
+        throw new ConflictError('Order version conflict', {}, 'ORDER_VERSION_CONFLICT');
       }
 
       await this.repo.insertOrderEvent(tx, {
@@ -1267,11 +1270,7 @@ export class OrderingService {
     approval: ChangeOrderStatusBody['approval'] | VoidOrderItemBody['approval'],
   ): Promise<string> {
     if (approval === undefined) {
-      throw new ForbiddenError(
-        'Manager approval is required',
-        {},
-        'MANAGER_APPROVAL_REQUIRED',
-      );
+      throw new ForbiddenError('Manager approval is required', {}, 'MANAGER_APPROVAL_REQUIRED');
     }
     return this.identity.verifyApproverPin(
       ctx.orgId,

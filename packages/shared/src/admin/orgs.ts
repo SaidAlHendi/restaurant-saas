@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { DEFAULT_PAGE_SIZE } from '../page-pagination.js';
+
 /** Mirrors the `org_status` database enum. */
 export const ADMIN_ORG_STATUSES = [
   'trial',
@@ -18,7 +20,7 @@ export const adminOrgListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
   status: adminOrgStatusSchema.optional(),
   page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(ADMIN_ORG_PAGE_SIZE_MAX).default(20),
+  pageSize: z.coerce.number().int().min(1).max(ADMIN_ORG_PAGE_SIZE_MAX).default(DEFAULT_PAGE_SIZE),
 });
 export type AdminOrgListQuery = z.infer<typeof adminOrgListQuerySchema>;
 
@@ -50,7 +52,50 @@ export const adminOrgBranchSchema = z.object({
   name: z.string(),
   slug: z.string(),
   isActive: z.boolean(),
+  address: z.string().nullable(),
+  timezone: z.string(),
+  currency: z.string(),
+  /** Tax rate in basis points (1500 = 15%). */
+  taxRateBp: z.number().int(),
+  taxInclusive: z.boolean(),
+  dayStartHour: z.number().int(),
+  payBeforeSend: z.boolean(),
+  acceptsCard: z.boolean(),
+  pagerEnabled: z.boolean(),
+  supportsDineIn: z.boolean(),
+  supportsTakeaway: z.boolean(),
+  createdAt: z.iso.datetime(),
+  /** Active dining tables. */
+  tableCount: z.number().int(),
+  devices: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      status: z.enum(['pending', 'active', 'revoked']),
+      lastUsedAt: z.iso.datetime().nullable(),
+    }),
+  ),
+  ordersLast30Days: z.number().int(),
+  lastOrderAt: z.iso.datetime().nullable(),
 });
+export type AdminOrgBranch = z.infer<typeof adminOrgBranchSchema>;
+
+export const adminOrgMemberSchema = z.object({
+  membershipId: z.uuid(),
+  name: z.string(),
+  email: z.string().nullable(),
+  roleKey: z.string(),
+  roleName: z.string(),
+  status: z.enum(['active', 'invited', 'disabled']),
+  lastLoginAt: z.iso.datetime().nullable(),
+  allBranches: z.boolean(),
+  /** Only filled when `allBranches` is false. */
+  branchNames: z.array(z.string()),
+});
+export type AdminOrgMember = z.infer<typeof adminOrgMemberSchema>;
+
+/** How many admin actions the restaurant page shows. */
+export const ADMIN_ORG_HISTORY_LIMIT = 20;
 
 /** Paid plans an admin can grant by hand (the free plan needs no grant). */
 export const ADMIN_GRANT_PLAN_KEYS = ['menu', 'restaurant', 'business'] as const;
@@ -63,6 +108,8 @@ export const adminOrgDetailSchema = adminOrgListItemSchema.extend({
   subscription: z
     .object({
       status: z.string(),
+      /** Billing provider; null = manual or free. */
+      provider: z.string().nullable(),
       branchQuantity: z.number().int(),
       trialEndsAt: z.iso.datetime().nullable(),
       currentPeriodEnd: z.iso.datetime().nullable(),
@@ -74,19 +121,55 @@ export const adminOrgDetailSchema = adminOrgListItemSchema.extend({
     })
     .nullable(),
   /** Currency of each plan an admin can grant, so the payment amount is entered in the right one. */
-  grantablePlans: z.array(z.object({ key: z.enum(ADMIN_GRANT_PLAN_KEYS), currency: z.string() })),
+  grantablePlans: z.array(
+    z.object({ key: z.enum(ADMIN_GRANT_PLAN_KEYS), name: z.string(), currency: z.string() }),
+  ),
   branches: z.array(adminOrgBranchSchema),
+  displayCurrency: z.string().nullable(),
+  exchangeRate: z.number().nullable(),
+  planDetail: z
+    .object({
+      priceMinor: z.number().int(),
+      currency: z.string(),
+      perBranch: z.boolean(),
+      features: z.array(z.object({ key: z.string(), limit: z.number().int().nullable() })),
+    })
+    .nullable(),
+  /** Orders that count as sales (drafts and cancelled orders are left out). */
+  orderStats: z.object({
+    total: z.number().int(),
+    last30Days: z.number().int(),
+    lastOrderAt: z.iso.datetime().nullable(),
+    /** One entry per order currency; amounts in minor units. */
+    salesLast30Days: z.array(z.object({ currency: z.string(), amountMinor: z.number().int() })),
+  }),
+  catalog: z.object({ categoryCount: z.number().int(), productCount: z.number().int() }),
+  team: z.array(adminOrgMemberSchema),
+  /** Latest admin actions on this restaurant, newest first. */
+  history: z.array(
+    z.object({
+      id: z.uuid(),
+      createdAt: z.iso.datetime(),
+      action: z.string(),
+      actorName: z.string(),
+    }),
+  ),
 });
 export type AdminOrgDetail = z.infer<typeof adminOrgDetailSchema>;
 
 export const adminOrgIdParamSchema = z.object({ id: z.uuid() });
 
-/** Result of suspend / reactivate: the organization's new status. */
-export const adminOrgStatusChangeSchema = z.object({
-  id: z.uuid(),
-  status: adminOrgStatusSchema,
+/** Targets of the status endpoint: suspend a restaurant or let it work again. */
+export const ADMIN_ORG_STATUS_TARGETS = ['active', 'suspended'] as const;
+export const ADMIN_ORG_REASON_MIN = 3;
+export const ADMIN_ORG_REASON_MAX = 500;
+
+/** Body of PATCH /v1/admin/orgs/:id/status. The reason is stored in the audit log. */
+export const adminOrgStatusInputSchema = z.object({
+  status: z.enum(ADMIN_ORG_STATUS_TARGETS),
+  reason: z.string().trim().min(ADMIN_ORG_REASON_MIN).max(ADMIN_ORG_REASON_MAX),
 });
-export type AdminOrgStatusChange = z.infer<typeof adminOrgStatusChangeSchema>;
+export type AdminOrgStatusInput = z.infer<typeof adminOrgStatusInputSchema>;
 
 /**
  * Manual activation: the plan stays active until `until`, then the restaurant falls back to free.

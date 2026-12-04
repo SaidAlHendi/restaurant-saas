@@ -1,18 +1,18 @@
 import { z } from 'zod';
 
-import { pageMetaShape } from '../page-pagination.js';
+import { pagedListQuerySchema, pageMetaShape } from '../page-pagination.js';
+import { staffRoleKeySchema } from '../staff/staff.js';
 import { adminRoleSchema } from './roles.js';
-
-/** Cursor-paginated admin lists: `nextCursor` is opaque, pass it back as `cursor`. */
-export const ADMIN_CURSOR_PAGE_SIZE = 25;
-
-const cursorSchema = z.string().trim().min(1).max(300).optional();
 
 // ---- Users ----
 
-export const adminUserListQuerySchema = z.object({
+export const adminUserListQuerySchema = pagedListQuerySchema.extend({
   search: z.string().trim().max(120).optional(),
-  cursor: cursorSchema,
+  /** `role`, `orgId` and `branchId` must all match the same membership. */
+  role: staffRoleKeySchema.optional(),
+  orgId: z.uuid().optional(),
+  /** Users who can work in this branch, including members with access to all branches. */
+  branchId: z.uuid().optional(),
 });
 export type AdminUserListQuery = z.infer<typeof adminUserListQuerySchema>;
 
@@ -22,6 +22,8 @@ export const adminTenantUserMembershipSchema = z.object({
   roleKey: z.string(),
   roleName: z.string(),
   status: z.string(),
+  /** Names of the branches this membership can work in; null = all branches. */
+  branchNames: z.array(z.string()).nullable(),
 });
 
 export const adminTenantUserSchema = z.object({
@@ -36,7 +38,7 @@ export type AdminTenantUser = z.infer<typeof adminTenantUserSchema>;
 
 export const adminUserListResponseSchema = z.object({
   items: z.array(adminTenantUserSchema),
-  nextCursor: z.string().nullable(),
+  ...pageMetaShape,
 });
 export type AdminUserListResponse = z.infer<typeof adminUserListResponseSchema>;
 
@@ -47,12 +49,22 @@ export type AdminSubscriptionStatus = z.infer<typeof adminSubscriptionStatusSche
 
 export const ADMIN_TRIAL_ENDING_DAYS = 7;
 
-export const adminSubscriptionListQuerySchema = z.object({
+export const adminSubscriptionListQuerySchema = pagedListQuerySchema.extend({
   status: adminSubscriptionStatusSchema.optional(),
   /** Plan key, e.g. `restaurant`. */
   plan: z.string().trim().min(1).max(60).optional(),
   /** Only trials that end within the next 7 days. */
   trialEnding: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  /** Only subscriptions the overview counts as active. */
+  live: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  /** Only subscriptions canceled in the last 30 days (the overview's churn). */
+  churned: z
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
     .optional(),
@@ -74,6 +86,7 @@ export type AdminSubscriptionItem = z.infer<typeof adminSubscriptionItemSchema>;
 
 export const adminSubscriptionListResponseSchema = z.object({
   items: z.array(adminSubscriptionItemSchema),
+  ...pageMetaShape,
 });
 export type AdminSubscriptionListResponse = z.infer<typeof adminSubscriptionListResponseSchema>;
 
@@ -92,17 +105,19 @@ export const adminPlanSchema = z.object({
 });
 export type AdminPlan = z.infer<typeof adminPlanSchema>;
 
-export const adminPlanListResponseSchema = z.object({ items: z.array(adminPlanSchema), ...pageMetaShape });
+export const adminPlanListResponseSchema = z.object({
+  items: z.array(adminPlanSchema),
+  ...pageMetaShape,
+});
 export type AdminPlanListResponse = z.infer<typeof adminPlanListResponseSchema>;
 
 // ---- Audit log ----
 
-export const adminAuditListQuerySchema = z.object({
+export const adminAuditListQuerySchema = pagedListQuerySchema.extend({
   /** Matches the acting admin's email or name (partial). */
   actor: z.string().trim().max(120).optional(),
   /** Matches the action name (partial), e.g. `org.suspend`. */
   action: z.string().trim().max(120).optional(),
-  cursor: cursorSchema,
 });
 export type AdminAuditListQuery = z.infer<typeof adminAuditListQuerySchema>;
 
@@ -123,6 +138,6 @@ export type AdminAuditItem = z.infer<typeof adminAuditItemSchema>;
 
 export const adminAuditListResponseSchema = z.object({
   items: z.array(adminAuditItemSchema),
-  nextCursor: z.string().nullable(),
+  ...pageMetaShape,
 });
 export type AdminAuditListResponse = z.infer<typeof adminAuditListResponseSchema>;

@@ -112,36 +112,65 @@ describe('Admin users, subscriptions, plans and audit (e2e)', () => {
         email: string;
         memberships: { orgId: string; orgName: string; roleKey: string }[];
       }[];
-      nextCursor: string | null;
+      total: number;
     };
     expect(body.items).toHaveLength(1);
     expect(body.items[0]?.memberships[0]).toMatchObject({
       orgId,
       orgName: `Dir Cafe ${runId}`,
       roleKey: 'owner',
+      branchNames: null,
     });
     expect(JSON.stringify(res.body)).not.toMatch(/password|hash/i);
     expect((await as('support').get('/v1/admin/users').query({ search: '%' })).body).toMatchObject({
       items: [],
     });
-    expect((await as('support').get('/v1/admin/users').query({ cursor: 'garbage' })).status).toBe(
+    expect((await as('support').get('/v1/admin/users').query({ page: '0' })).status).toBe(
       400,
     );
   });
 
+  it('filters users by role, restaurant and branch', async () => {
+    const find = async (filters: Record<string, string>) => {
+      const res = await as('support')
+        .get('/v1/admin/users')
+        .query({ search: ownerEmail, ...filters });
+      expect(res.status).toBe(200);
+      return (res.body as { total: number }).total;
+    };
+    const detail = await as('support').get(`/v1/admin/orgs/${orgId}`);
+    const branchId = (detail.body as { branches: { id: string }[] }).branches[0]?.id ?? '';
+
+    expect(await find({ role: 'owner', orgId, branchId })).toBe(1);
+    expect(await find({ role: 'cashier' })).toBe(0);
+    expect(await find({ orgId: newUuidV7() })).toBe(0);
+    expect(await find({ branchId: newUuidV7() })).toBe(0);
+    expect((await as('support').get('/v1/admin/users').query({ role: 'boss' })).status).toBe(400);
+  });
+
   it('lists subscriptions and filters by status, plan and trial ending', async () => {
-    const all = await as('billing').get('/v1/admin/subscriptions');
-    const items = (all.body as { items: { orgId: string; planKey: string; status: string }[] })
-      .items;
-    const mine = items.find((i) => i.orgId === orgId);
+    type Sub = { orgId: string; planKey: string; status: string };
+    type SubPage = { items: Sub[]; page: number; pageSize: number; total: number };
+    const first = await as('billing').get('/v1/admin/subscriptions');
+    const firstBody = first.body as SubPage;
+    expect(firstBody.page).toBe(1);
+    expect(firstBody.pageSize).toBe(10);
+    expect(firstBody.items.length).toBeLessThanOrEqual(10);
+    // Walk the pages (100 rows each) until this test's own subscription turns up.
+    const findMine = async (filters: Record<string, string | undefined> = {}) => {
+      for (let page = 1; ; page += 1) {
+        const res = await as('billing')
+          .get('/v1/admin/subscriptions')
+          .query({ ...filters, page, pageSize: 100 });
+        const body = res.body as SubPage;
+        const found = body.items.find((i) => i.orgId === orgId);
+        if (found !== undefined || page * body.pageSize >= body.total) return found;
+      }
+    };
+    const mine = await findMine();
     expect(mine).toBeDefined();
 
-    const byPlan = await as('billing')
-      .get('/v1/admin/subscriptions')
-      .query({ plan: mine?.planKey, status: mine?.status });
-    expect(
-      (byPlan.body as { items: { orgId: string }[] }).items.some((i) => i.orgId === orgId),
-    ).toBe(true);
+    expect(await findMine({ plan: mine?.planKey, status: mine?.status })).toBeDefined();
 
     const none = await as('billing').get('/v1/admin/subscriptions').query({ plan: 'no-such-plan' });
     expect((none.body as { items: unknown[] }).items).toHaveLength(0);
@@ -156,9 +185,7 @@ describe('Admin users, subscriptions, plans and audit (e2e)', () => {
     expect(
       (trial.body as { items: { status: string }[] }).items.every((i) => i.status === 'trialing'),
     ).toBe(true);
-    expect(
-      (trial.body as { items: { orgId: string }[] }).items.some((i) => i.orgId === orgId),
-    ).toBe(true);
+    expect(await findMine({ trialEnding: 'true' })).toBeDefined();
 
     expect(
       (await as('billing').get('/v1/admin/subscriptions').query({ status: 'nope' })).status,
@@ -179,7 +206,7 @@ describe('Admin users, subscriptions, plans and audit (e2e)', () => {
     const all = await as('super').get('/v1/admin/audit').query(q);
     const body = all.body as {
       items: { action: string; actorEmail: string }[];
-      nextCursor: string | null;
+      total: number;
     };
     expect(body.items.map((i) => i.action)).toEqual(
       [2, 1, 0].map((i) => `dir.test.${runId}.${String(i)}`),
@@ -194,6 +221,6 @@ describe('Admin users, subscriptions, plans and audit (e2e)', () => {
       .get('/v1/admin/audit')
       .query({ ...q, actor: `dir-super-${runId}` });
     expect((byActorOk.body as { items: unknown[] }).items).toHaveLength(3);
-    expect((await as('super').get('/v1/admin/audit').query({ cursor: '!!' })).status).toBe(400);
+    expect((await as('super').get('/v1/admin/audit').query({ pageSize: '1000' })).status).toBe(400);
   });
 });

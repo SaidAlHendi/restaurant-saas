@@ -1,15 +1,7 @@
 import type { LocalizedText } from '@app/shared';
 
-import {
-  imageUrlsFromPrefix,
-  type ObjectStorage,
-} from '../../core/storage/object-storage';
-import type {
-  categories,
-  modifierGroups,
-  modifiers,
-  products,
-} from '../../core/db/schema/catalog';
+import { imageUrlsFromPrefix, type ObjectStorage } from '../../core/storage/object-storage';
+import type { categories, modifierGroups, modifiers, products } from '../../core/db/schema/catalog';
 
 type CategoryRow = typeof categories.$inferSelect;
 type ProductRow = typeof products.$inferSelect;

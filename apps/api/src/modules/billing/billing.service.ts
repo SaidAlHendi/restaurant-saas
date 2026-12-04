@@ -30,11 +30,7 @@ import {
   type PaddleClient,
   type PaddleUpdateSubscriptionBody,
 } from './paddle-client';
-import {
-  isCheckoutEnabled,
-  paddlePriceMapFromEnv,
-  priceIdForPlanKey,
-} from './paddle-price-map';
+import { isCheckoutEnabled, paddlePriceMapFromEnv, priceIdForPlanKey } from './paddle-price-map';
 import { PADDLE_CLIENT } from './paddle.tokens';
 import { featuresAndLimitsFromRows } from './plan-features.util';
 
@@ -69,8 +65,7 @@ export class BillingService {
       for (const plan of planRows) {
         const featureRows = await this.billingRepo.listPlanFeatures(tx, plan.id);
         const { features, limits } = featuresAndLimitsFromRows(featureRows);
-        const paddlePriceId =
-          plan.key === 'free' ? null : priceIdForPlanKey(priceMap, plan.key);
+        const paddlePriceId = plan.key === 'free' ? null : priceIdForPlanKey(priceMap, plan.key);
         plans.push({
           key: plan.key,
           name: plan.name,
@@ -104,10 +99,7 @@ export class BillingService {
     });
   }
 
-  async checkout(
-    ctx: RequestContext,
-    body: BillingCheckoutBody,
-  ): Promise<BillingCheckoutResponse> {
+  async checkout(ctx: RequestContext, body: BillingCheckoutBody): Promise<BillingCheckoutResponse> {
     if (!isCheckoutEnabled(this.env)) {
       throw new ValidationError('Checkout is not configured');
     }
@@ -327,11 +319,9 @@ export class BillingService {
 
   private rethrowProvider(err: unknown): never {
     if (err instanceof PaddleProviderError) {
-      throw new BadGatewayError(
-        'BILLING_PROVIDER_ERROR',
-        'Billing provider request failed',
-        { paddleErrorCode: err.paddleErrorCode },
-      );
+      throw new BadGatewayError('BILLING_PROVIDER_ERROR', 'Billing provider request failed', {
+        paddleErrorCode: err.paddleErrorCode,
+      });
     }
     throw err;
   }

@@ -32,6 +32,8 @@ export type DetailsItemRow = {
   modifiers: { id: string; name: string; delta: string | null }[];
   note: string | null;
   unitPrice: string;
+  /** Price before modifiers; null when the line has no priced modifiers (it equals the unit price). */
+  basePrice: string | null;
   lineTotal: string;
   statusLabel: string;
   statusVariant: DetailsBadgeVariant;
@@ -183,6 +185,13 @@ export function buildOrderDetailsModel(input: BuildOrderDetailsInput): OrderDeta
       })),
       note: nonEmpty(item.notes) ? item.notes : null,
       unitPrice: formatMinor(item.unitPriceMinor, 'item'),
+      basePrice:
+        item.modifiers.length > 0
+          ? formatMinor(
+              item.unitPriceMinor - item.modifiers.reduce((sum, m) => sum + m.priceDeltaMinor, 0),
+              'item',
+            )
+          : null,
       lineTotal: formatMinor(item.lineTotalMinor, 'item'),
       statusLabel: t(`orderDetails.itemStatus.${item.status}`),
       statusVariant: detailItemStatusVariant(item.status),

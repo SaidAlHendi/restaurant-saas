@@ -41,7 +41,7 @@ function stubFetch(status: number, body: unknown) {
   );
 }
 
-function renderPage() {
+function renderPage(role: 'support' | 'billing' = 'billing') {
   const store = configureStore({
     reducer: { session: sessionReducer, [baseApi.reducerPath]: baseApi.reducer },
     preloadedState: {
@@ -52,7 +52,7 @@ function renderPage() {
           id: '0198f1a2-0000-7000-8000-0000000000aa',
           email: 'a@sahtain.test',
           name: 'Admin',
-          role: 'support' as const,
+          role,
         },
       },
     },
@@ -87,6 +87,24 @@ describe('overview page', () => {
     expect(screen.getByText('Pro')).toBeInTheDocument();
     expect(screen.getByText('Basic')).toBeInTheDocument();
     expect(screen.getByText('321')).toBeInTheDocument();
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/restaurants',
+      '/subscriptions?status=live',
+      '/subscriptions?status=trialing',
+      '/subscriptions?status=churned',
+      '/restaurants?status=suspended',
+    ]);
+  });
+
+  it('does not link to the subscriptions list for support admins', async () => {
+    stubFetch(200, overview);
+    renderPage('support');
+
+    await screen.findByTestId('overview-kpis');
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/restaurants',
+      '/restaurants?status=suspended',
+    ]);
   });
 
   it('shows an empty plan mix and a dash when churn has no base', async () => {

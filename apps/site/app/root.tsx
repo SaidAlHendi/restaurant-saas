@@ -15,18 +15,28 @@ import {
 
 import { NotFoundPage } from './features/landing/components/NotFoundPage.js';
 import { getSocialLinks, getWhatsappNumber } from './lib/env.server.js';
+import { isLandingLocale, negotiateLocale } from './lib/locale.js';
+import { manifestHref } from './lib/order-manifest.js';
 import type { RootLoaderData } from './lib/root-data.js';
 
 export const links = () => [
   { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
   { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
-  { rel: 'manifest', href: '/site.webmanifest' },
 ];
 
 export function loader({ request }: { request: Request }) {
   const url = new URL(request.url);
   const segment = url.pathname.split('/').filter(Boolean)[0];
-  const locale = segment === 'ar' || segment === 'en' ? segment : 'en';
+  // `/o/:token` has no language in its path: it follows the phone, or the `?lang=` switch.
+  const asked = url.searchParams.get('lang');
+  const locale =
+    segment === 'o'
+      ? isLandingLocale(asked)
+        ? asked
+        : negotiateLocale(request.headers.get('accept-language'))
+      : segment === 'ar' || segment === 'en'
+        ? segment
+        : 'en';
   return {
     locale,
     dir: locale === 'ar' ? 'rtl' : 'ltr',
@@ -39,6 +49,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const data = useRouteLoaderData<RootLoaderData>('root');
   const locale = data?.locale ?? 'en';
   const dir = data?.dir ?? 'ltr';
+  const { pathname } = useLocation();
 
   return (
     <html lang={locale} dir={dir} data-theme="cupcake">
@@ -47,6 +58,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
+        <link rel="manifest" href={manifestHref(pathname, locale === 'ar' ? 'ar' : 'en')} />
       </head>
       <body>
         {children}

@@ -2,9 +2,10 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { WORKER_DRIZZLE, type WorkerDrizzleDb, type WorkerDrizzleTx } from '../db/worker-db.module';
 
+import { captureJobError } from '../observability/sentry';
 import { shouldMarkOutboxDead } from './outbox-backoff';
-import { EVENT_PUBLISHER, type EventPublisher } from './event-publisher';
-import { OutboxRepository } from './outbox.repository';
+import { EVENT_PUBLISHER, type EventPublisher, type OutboxEventRow } from './event-publisher';
+import { OutboxRepository, type OutboxLane } from './outbox.repository';
 
 function errorMessage(err: unknown): string {
   if (err instanceof Error) {
@@ -29,10 +30,21 @@ export class OutboxPublisherService {
   ) {}
 
   /** Processes up to batchSize rows; stops the batch after the first failure. */
-  async publishNextBatch(batchSize = 20): Promise<number> {
+  publishNextBatch(batchSize = 20): Promise<number> {
+    return this.processBatch('realtime', (row) => this.publisher.publish(row), batchSize);
+  }
+
+  /** Same retry and dead-letter rules, for the rows of one lane. */
+  async processBatch(
+    lane: OutboxLane,
+    handle: (row: OutboxEventRow) => Promise<void>,
+    batchSize = 20,
+  ): Promise<number> {
     let processed = 0;
     for (let i = 0; i < batchSize; i += 1) {
-      const outcome = await this.workerDb.transaction(async (tx) => this.processOneLocked(tx));
+      const outcome = await this.workerDb.transaction(async (tx) =>
+        this.processOneLocked(tx, lane, handle),
+      );
       if (outcome.kind === 'empty') {
         break;
       }
@@ -41,6 +53,14 @@ export class OutboxPublisherService {
           this.logger.error(
             { outboxId: outcome.outboxId, err: outcome.message },
             'outbox event marked dead',
+          );
+          captureJobError(
+            new Error(`outbox event marked dead: ${outcome.message}`),
+            'outbox-publisher',
+            {
+              outboxId: outcome.outboxId,
+              lane,
+            },
           );
         } else {
           this.logger.warn(
@@ -55,8 +75,12 @@ export class OutboxPublisherService {
     return processed;
   }
 
-  private async processOneLocked(tx: WorkerDrizzleTx): Promise<ProcessOneResult> {
-    const rows = await this.repo.lockNextUnpublished(tx, 1);
+  private async processOneLocked(
+    tx: WorkerDrizzleTx,
+    lane: OutboxLane,
+    handle: (row: OutboxEventRow) => Promise<void>,
+  ): Promise<ProcessOneResult> {
+    const rows = await this.repo.lockNextUnpublished(tx, 1, lane);
     const row = rows[0];
     if (!row) {
       return { kind: 'empty' };
@@ -69,7 +93,7 @@ export class OutboxPublisherService {
     }
 
     try {
-      await this.publisher.publish(row);
+      await handle(row);
       await this.repo.markPublishedInTx(tx, row.id);
       return { kind: 'published' };
     } catch (err: unknown) {

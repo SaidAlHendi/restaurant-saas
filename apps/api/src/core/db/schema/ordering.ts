@@ -150,6 +150,8 @@ export const orders = pgTable(
     billId: uuid('bill_id'),
     customerName: text('customer_name'),
     pagerNumber: integer('pager_number'),
+    /** Secret in the customer's order-status link. Null on orders older than the feature. */
+    publicToken: text('public_token'),
     notes: text('notes'),
     subtotalMinor: bigint('subtotal_minor', { mode: 'number' }).notNull(),
     discountMinor: bigint('discount_minor', { mode: 'number' }).notNull().default(0),
@@ -340,5 +342,31 @@ export const orderEvents = pgTable(
       columns: [t.orderId, t.orgId],
       foreignColumns: [orders.id, orders.orgId],
     }).onDelete('restrict'),
+  ],
+);
+
+/** Browsers waiting for "your order is ready". Endpoint and keys are secrets: never log them. */
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: uuid('id').primaryKey(),
+    orgId: uuid('org_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    orderId: uuid('order_id').notNull(),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    locale: text('locale').$type<'ar' | 'en'>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    notifiedAt: timestamp('notified_at', { withTimezone: true }),
+  },
+  (t) => [
+    unique('push_subscriptions_order_endpoint_unique').on(t.orderId, t.endpoint),
+    foreignKey({
+      name: 'push_subscriptions_order_id_org_id_orders_id_org_id_fk',
+      columns: [t.orderId, t.orgId],
+      foreignColumns: [orders.id, orders.orgId],
+    }).onDelete('cascade'),
   ],
 );

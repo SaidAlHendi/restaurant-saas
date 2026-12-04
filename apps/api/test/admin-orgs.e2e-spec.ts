@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
+import { adminOrgDetailSchema } from '@app/shared';
 
 import { loadEnv, resetEnvCacheForTests } from '../src/config/env';
 import { ADMIN_DRIZZLE, type AdminDrizzleDb } from '../src/core/db/admin-db.tokens';
@@ -185,58 +186,166 @@ describe('Admin restaurants list and detail (e2e)', () => {
     expect((await admin().get('/v1/admin/orgs/not-a-uuid')).status).toBe(400);
   });
 
-  describe('suspend and reactivate', () => {
+  describe('set status (suspend and reactivate)', () => {
     const superAdmin = () => withBearer(apiAgent(app), superToken);
-    const auditCount = async (action: string, orgId: string) =>
+    const asRole = (token: string) => withBearer(apiAgent(app), token);
+    const url = (id: string) => `/v1/admin/orgs/${id}/status`;
+    const suspend = { status: 'suspended', reason: 'Abuse reports from customers' };
+    const reactivate = { status: 'active', reason: 'Paid by bank transfer' };
+    let billingToken: string;
+    let orgC: Org;
+
+    const auditRows = (action: string, orgId: string) =>
+      adminDb
+        .select()
+        .from(auditLogs)
+        .where(and(eq(auditLogs.action, action), eq(auditLogs.orgId, orgId)));
+    const statusOf = async (id: string) =>
       (
         await adminDb
-          .select({ id: auditLogs.id })
-          .from(auditLogs)
-          .where(and(eq(auditLogs.action, action), eq(auditLogs.orgId, orgId)))
-      ).length;
+          .select({ status: organizations.status })
+          .from(organizations)
+          .where(eq(organizations.id, id))
+      )[0]?.status;
 
-    it('requires the super role and a valid id', async () => {
-      expect((await apiAgent(app).post(`/v1/admin/orgs/${orgA.id}/suspend`)).status).toBe(401);
-      const denied = await admin().post(`/v1/admin/orgs/${orgA.id}/suspend`);
-      expect(denied.status).toBe(403);
-      expect((denied.body as { code?: string }).code ?? JSON.stringify(denied.body)).toContain(
-        'ADMIN_FORBIDDEN',
-      );
-      expect((await superAdmin().post('/v1/admin/orgs/not-a-uuid/suspend')).status).toBe(400);
-      expect((await superAdmin().post(`/v1/admin/orgs/${newUuidV7()}/suspend`)).status).toBe(404);
+    beforeAll(async () => {
+      const email = `orgs-billing-${runId}@admin.test`;
+      await drizzle(ownerPool)
+        .insert(adminUsers)
+        .values({
+          id: newUuidV7(),
+          email,
+          passwordHash: await argon2.hash(PASSWORD, { type: argon2.argon2id }),
+          name: 'Billing',
+          role: 'billing',
+        });
+      const login = await apiAgent(app)
+        .post('/v1/admin/auth/login')
+        .send({ email, password: PASSWORD });
+      billingToken = (login.body as { accessToken: string }).accessToken;
+      orgC = await signup('c');
     });
 
-    it('suspends, blocks tenant login, audits, then reactivates', async () => {
-      const suspended = await superAdmin().post(`/v1/admin/orgs/${orgA.id}/suspend`);
-      expect(suspended.status).toBe(200);
-      expect(suspended.body).toEqual({ id: orgA.id, status: 'suspended' });
-      expect(await auditCount('org.suspend', orgA.id)).toBe(1);
+    it('needs a super admin token and a valid id', async () => {
+      expect((await apiAgent(app).patch(url(orgA.id)).send(suspend)).status).toBe(401);
+      expect(
+        (await withBearer(apiAgent(app), orgA.token).patch(url(orgA.id)).send(suspend)).status,
+      ).toBe(401);
+      expect((await admin().patch(url(orgA.id)).send(suspend)).status).toBe(403);
+      expect((await asRole(billingToken).patch(url(orgA.id)).send(suspend)).status).toBe(403);
+      expect((await superAdmin().patch(url('not-a-uuid')).send(suspend)).status).toBe(400);
+      expect((await superAdmin().patch(url(newUuidV7())).send(suspend)).status).toBe(404);
+      expect(await statusOf(orgA.id)).toBe('active');
+      expect(await auditRows('org.suspend', orgA.id)).toHaveLength(0);
+    });
 
+    it('rejects a missing, short or long reason and an unknown status', async () => {
+      for (const body of [
+        { status: 'suspended' },
+        { status: 'suspended', reason: '  ab ' },
+        { status: 'suspended', reason: 'x'.repeat(501) },
+        { status: 'cancelled', reason: 'Some reason' },
+      ]) {
+        expect((await superAdmin().patch(url(orgA.id)).send(body)).status).toBe(400);
+      }
+      expect(await statusOf(orgA.id)).toBe('active');
+      expect(await auditRows('org.suspend', orgA.id)).toHaveLength(0);
+    });
+
+    it('locks out an issued access token, refresh and login, and leaves other orgs alone', async () => {
       const login = await apiAgent(app)
         .post('/v1/auth/login')
         .send({ email: orgA.email, password: 'password-1234' });
-      expect(login.status).toBe(403);
+      expect(login.status).toBe(201);
+      const cookie = (login.headers['set-cookie'] as unknown as string[]).map(
+        (c) => c.split(';')[0] ?? '',
+      );
+      const token = (login.body as { accessToken: string }).accessToken;
+      const me = (t: string) => withBearer(apiAgent(app), t).get('/v1/me');
+      expect((await me(token)).status).toBe(200);
 
-      const again = await superAdmin().post(`/v1/admin/orgs/${orgA.id}/suspend`);
-      expect(again.status).toBe(409);
-      expect(await auditCount('org.suspend', orgA.id)).toBe(1);
+      const res = await superAdmin()
+        .patch(url(orgA.id))
+        .send({ ...suspend, reason: '  Abuse reports  ' });
+      expect(res.status).toBe(200);
+      const detail = res.body as { id: string; status: string; name: string };
+      expect(detail).toMatchObject({ id: orgA.id, status: 'suspended', name: orgA.name });
 
-      const reactivated = await superAdmin().post(`/v1/admin/orgs/${orgA.id}/reactivate`);
-      expect(reactivated.status).toBe(200);
-      expect(reactivated.body).toEqual({ id: orgA.id, status: 'active' });
-      expect(await auditCount('org.reactivate', orgA.id)).toBe(1);
+      const rows = await auditRows('org.suspend', orgA.id);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        targetType: 'organization',
+        targetId: orgA.id,
+        payload: { from: 'active', to: 'suspended', reason: 'Abuse reports' },
+      });
 
-      const notSuspended = await superAdmin().post(`/v1/admin/orgs/${orgA.id}/reactivate`);
-      expect(notSuspended.status).toBe(409);
+      const blockedMe = await me(token);
+      expect(blockedMe.status).toBe(403);
+      expect(JSON.stringify(blockedMe.body)).toContain('ORG_SUSPENDED');
+      const refresh = await apiAgent(app).post('/v1/auth/refresh').set('Cookie', cookie);
+      expect(refresh.status).toBe(403);
+      expect(JSON.stringify(refresh.body)).toContain('ORG_SUSPENDED');
+      const relogin = await apiAgent(app)
+        .post('/v1/auth/login')
+        .send({ email: orgA.email, password: 'password-1234' });
+      expect(relogin.status).toBe(403);
+      expect(JSON.stringify(relogin.body)).toContain('ORG_SUSPENDED');
+
+      // Another restaurant keeps working.
+      expect((await me(orgC.token)).status).toBe(200);
+
+      expect((await superAdmin().patch(url(orgA.id)).send(suspend)).status).toBe(409);
+      expect(await auditRows('org.suspend', orgA.id)).toHaveLength(1);
+
+      const back = await superAdmin().patch(url(orgA.id)).send(reactivate);
+      expect(back.status).toBe(200);
+      expect((back.body as { status: string }).status).toBe('active');
+      const [reactivated] = await auditRows('org.reactivate', orgA.id);
+      expect(reactivated?.payload).toEqual({
+        from: 'suspended',
+        to: 'active',
+        reason: reactivate.reason,
+      });
+
+      // The old session works again: the same refresh cookie and the same access token.
+      expect((await me(token)).status).toBe(200);
+      expect((await apiAgent(app).post('/v1/auth/refresh').set('Cookie', cookie)).status).toBe(201);
+      const again = await apiAgent(app)
+        .post('/v1/auth/login')
+        .send({ email: orgA.email, password: 'password-1234' });
+      expect(again.status).toBe(201);
     });
 
-    it('does not suspend a cancelled restaurant', async () => {
+    it('answers 409 when the status is already the target', async () => {
+      const notSuspended = await superAdmin().patch(url(orgA.id)).send(reactivate);
+      expect(notSuspended.status).toBe(409);
+      expect(JSON.stringify(notSuspended.body)).toContain('ADMIN_ORG_STATUS_UNCHANGED');
+      expect(await auditRows('org.reactivate', orgA.id)).toHaveLength(1);
+    });
+
+    it('lets exactly one of two concurrent suspends win', async () => {
+      const [first, second] = await Promise.all([
+        superAdmin().patch(url(orgA.id)).send(suspend),
+        superAdmin().patch(url(orgA.id)).send(suspend),
+      ]);
+      expect([first.status, second.status].sort()).toEqual([200, 409]);
+      expect(await auditRows('org.suspend', orgA.id)).toHaveLength(2);
+      expect((await superAdmin().patch(url(orgA.id)).send(reactivate)).status).toBe(200);
+    });
+
+    it('does not change a cancelled restaurant', async () => {
       await adminDb
         .update(organizations)
         .set({ status: 'cancelled' })
         .where(eq(organizations.id, orgB.id));
-      expect((await superAdmin().post(`/v1/admin/orgs/${orgB.id}/suspend`)).status).toBe(409);
-      expect((await superAdmin().post(`/v1/admin/orgs/${orgB.id}/reactivate`)).status).toBe(409);
+      for (const body of [suspend, reactivate]) {
+        const res = await superAdmin().patch(url(orgB.id)).send(body);
+        expect(res.status).toBe(422);
+        expect(JSON.stringify(res.body)).toContain('ADMIN_ORG_STATUS_LOCKED');
+      }
+      expect(await statusOf(orgB.id)).toBe('cancelled');
+      expect(await auditRows('org.suspend', orgB.id)).toHaveLength(0);
+      expect(await auditRows('org.reactivate', orgB.id)).toHaveLength(0);
     });
   });
 
@@ -354,5 +463,18 @@ describe('Admin restaurants list and detail (e2e)', () => {
         expect.objectContaining({ paid: true, amountMinor: 3900, note: 'Bank transfer, ref 123' }),
       );
     });
+  });
+
+  it('returns branches, team and counts for that restaurant only', async () => {
+    const res = await admin().get(`/v1/admin/orgs/${orgA.id}`);
+    expect(res.status).toBe(200);
+    const body = adminOrgDetailSchema.parse(res.body);
+    expect(body.team.map((member) => member.email)).toEqual([orgA.email]);
+    expect(body.branches).toHaveLength(1);
+    expect(body.branches[0]).toMatchObject({ currency: 'SAR', tableCount: 0, devices: [] });
+    expect(body.orderStats).toMatchObject({ total: 0, last30Days: 0, salesLast30Days: [] });
+    expect(body.catalog).toEqual({ categoryCount: 0, productCount: 0 });
+    expect(body.history.map((entry) => entry.action)).toContain('org.suspend');
+    expect(JSON.stringify(res.body)).not.toContain(orgB.email);
   });
 });

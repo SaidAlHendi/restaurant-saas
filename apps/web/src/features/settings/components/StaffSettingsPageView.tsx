@@ -24,6 +24,7 @@ import {
   SelectValue,
   Spinner,
   Switch,
+  NumberedPagination,
 } from '@app/ui';
 
 import { StaffPermissionsDialog } from './StaffPermissionsDialog.js';
@@ -114,11 +115,14 @@ export function StaffSettingsPageView(props: StaffSettingsPageViewModel) {
     isLoading,
     isError,
     rows,
+    pagination,
     searchQuery,
     onSearchQueryChange,
     roleFilter,
     onRoleFilterChange,
     roleFilterOptions,
+    branchFilter,
+    onBranchFilterChange,
     canAddStaff,
     branchOptions,
     inviteRoleOptions,
@@ -271,6 +275,21 @@ export function StaffSettingsPageView(props: StaffSettingsPageViewModel) {
             ))}
           </SelectContent>
         </Select>
+        {branchOptions.length > 1 ? (
+          <Select value={branchFilter} onValueChange={onBranchFilterChange}>
+            <SelectTrigger className="w-48" aria-label={labels.filterBranch}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{labels.allBranchesFilter}</SelectItem>
+              {branchOptions.map((branch) => (
+                <SelectItem key={branch.id} value={branch.id}>
+                  {branch.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
       </div>
       <DataTable
         columns={[
@@ -387,6 +406,14 @@ export function StaffSettingsPageView(props: StaffSettingsPageViewModel) {
           );
         }}
       />
+      {pagination.pageCount > 1 ? (
+        <NumberedPagination
+          page={pagination.page}
+          pageCount={pagination.pageCount}
+          onPageChange={pagination.onPageChange}
+          labels={pagination.labels}
+        />
+      ) : null}
 
       {permissionsMember ? (
         <StaffPermissionsDialog

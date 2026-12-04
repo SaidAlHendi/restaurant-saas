@@ -17,7 +17,7 @@ export function PlansPage({ locale, tracking }: InnerPageProps) {
   const vm = useInnerPage(locale, tracking, 'plans');
   return (
     <SiteShell shell={vm.shell}>
-      <PlansSection title={vm.content.plans.title} lead={vm.content.plans.lead} plans={vm.plans} />
+      <PlansSection content={vm.content.plans} plans={vm.plans} table={vm.planTable} />
       <CtaSection closing={vm.content.closing} href={vm.links.contact} />
     </SiteShell>
   );
@@ -27,8 +27,12 @@ export function FaqPage({ locale, tracking }: InnerPageProps) {
   const vm = useInnerPage(locale, tracking, 'faq');
   return (
     <SiteShell shell={vm.shell}>
-      <FaqSection faq={vm.content.faq} />
-      <CtaSection closing={vm.content.closing} href={vm.links.contact} />
+      <FaqSection
+        faq={vm.content.faq}
+        photo={vm.content.photos.pasta}
+        contactHref={vm.links.contact}
+        contactLabel={vm.content.contact.title}
+      />
     </SiteShell>
   );
 }

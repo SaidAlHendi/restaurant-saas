@@ -11,6 +11,7 @@ import { MulterError } from 'multer';
 import { ZodValidationException } from 'nestjs-zod';
 import { ZodError } from 'zod';
 
+import { Sentry } from '../observability/sentry';
 import { AppError } from './app-errors';
 
 type AppErrorShape = {
@@ -83,6 +84,19 @@ function detailsFromHttpBody(body: string | object): Record<string, unknown> {
   return { ...(body as Record<string, unknown>) };
 }
 
+/** The 4xx status a plain error carries (for example body-parser's malformed JSON), if any. */
+function clientErrorStatus(exception: unknown): number | null {
+  if (typeof exception !== 'object' || exception === null) {
+    return null;
+  }
+  for (const value of [Reflect.get(exception, 'status'), Reflect.get(exception, 'statusCode')]) {
+    if (typeof value === 'number' && value >= 400 && value <= 499) {
+      return value;
+    }
+  }
+  return null;
+}
+
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
@@ -93,6 +107,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     const appError = asAppError(exception);
     if (appError) {
+      if (appError.statusCode >= 500) {
+        Sentry.captureException(exception);
+      }
       response.status(appError.statusCode).json({
         error: {
           code: appError.code,
@@ -139,6 +156,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
         });
         return;
       }
+      if (status >= 500) {
+        Sentry.captureException(exception);
+      }
       const body = exception.getResponse();
       response.status(status).json({
         error: {
@@ -150,11 +170,39 @@ export class HttpExceptionFilter implements ExceptionFilter {
       return;
     }
 
+    // body-parser rejects an oversized JSON body with a plain error (status 413), not an HttpException.
+    if (
+      typeof exception === 'object' &&
+      exception !== null &&
+      (Reflect.get(exception, 'status') === 413 || Reflect.get(exception, 'statusCode') === 413)
+    ) {
+      response.status(HttpStatus.PAYLOAD_TOO_LARGE).json({
+        error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large', details: {} },
+      });
+      return;
+    }
+
+    // A plain error carrying a 4xx status (for example a malformed JSON body from body-parser) is
+    // the client's mistake: answer with that status, and do not log it as an error or report it.
+    const clientStatus = clientErrorStatus(exception);
+    if (clientStatus !== null) {
+      response.status(clientStatus).json({
+        error: {
+          code: 'INVALID_REQUEST',
+          message: 'The request could not be processed',
+          details: {},
+        },
+      });
+      return;
+    }
+
     // Unexpected error (the response below hides the cause), so log it, otherwise it is invisible in production.
     this.logger.error(
       exception instanceof Error ? `${exception.name}: ${exception.message}` : String(exception),
       exception instanceof Error ? exception.stack : undefined,
     );
+
+    Sentry.captureException(exception);
 
     const exposeCause =
       process.env['NODE_ENV'] === 'development' || process.env['NODE_ENV'] === 'test';

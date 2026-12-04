@@ -19,6 +19,10 @@ export function validateReorderIds(orderedIds: string[], activeIds: string[]): v
   }
 
   if (orderedIds.length !== activeIds.length) {
-    throw new ValidationError('Reorder list must include every item', {}, 'REORDER_INCOMPLETE_LIST');
+    throw new ValidationError(
+      'Reorder list must include every item',
+      {},
+      'REORDER_INCOMPLETE_LIST',
+    );
   }
 }

@@ -12,8 +12,9 @@ Front-of-house staff who take customer orders and handle payment at the counter.
 
 - Open the POS, build an order from the menu, and send it to the kitchen.
 - Change a cart item's options before sending. Select the pencil icon on the item in the cart to reopen its options (for example size or extras), with the current choices already ticked. Change them, the quantity or the note, then select **Save changes**.
-- Take payment, following the restaurant's pay-before-send and card settings. When the owner has set a display currency, the POS shows prices, the order total, the cash received and the change in that currency, with the total already rounded. Collect the total shown. A warning appears at the top of the POS when the exchange rate is older than 7 days; tell the owner or a manager.
+- Take payment, following the restaurant's pay-before-send and card settings. When the owner has set a display currency, the POS shows prices, the order total, the cash received and the change in that currency, with the total already rounded. Collect the total shown. In the **Take payment** window, type the cash received on the on-screen number pad (no keyboard pops up) or tap a quick amount; the change updates as you type. **Record payment** saves the payment only, and **Pay + print** saves it and prints the receipt. A receipt is not printed automatically. A warning appears at the top of the POS when the exchange rate is older than 7 days; tell the owner or a manager.
 - Enter a **Pager no.** on an order when the branch uses pickup numbers (see below).
+- If the owner turned off dine-in or takeaway for your branch, the POS offers only the other one, and the **Tables** and **Bills** pages are hidden when dine-in is off.
 - Run dine-in tables from the **Tables** page: one open bill per table visit, several rounds of orders, pay by guest or item, and move an order to another table (see below).
 - View orders, including the POS orders page and the open-orders strip.
 - Update order status. This also gives them access to the kitchen display.
@@ -27,6 +28,27 @@ When the owner turns on **Pickup numbers / pagers** for a branch, the cart shows
 - The pager number shows on the kitchen display card and on kitchen tickets and customer receipts.
 - When the kitchen marks the order **Ready**, its number appears on the branch's customer **Ready** screen, with a chime, and stays there until you tap **Picked up** or **Served**. Orders without a pager show the order number.
 - The field is optional. Leave it empty for orders that have no pager.
+
+## Order status page for customers
+
+On paid plans, the printed receipt carries a QR code with **Scan to track your order**. The customer scans it with their phone camera. No login and no app.
+
+- The page shows the pickup number (the pager number, or the order number without one), the order number, the items and quantities, and the branch name. It never shows prices, names or staff.
+- Four steps: **Received**, **Preparing**, **Ready**, **Picked up**. An order that is waiting for payment says so, and a cancelled order says so. The page updates every 5 seconds.
+- On **Ready** the page turns green, and plays a sound and vibrates where the phone allows it. For sound, the customer taps **Enable sound** first. The page tries to keep the screen on while waiting.
+- The language follows the phone, with a button to switch between Arabic and English.
+- Anyone who has the link can see that one order. The link stops working 24 hours after the order is completed or cancelled. Orders that were already completed or cancelled before this feature have no QR code.
+
+### Order ready notifications
+
+On the same page the customer can tap **Enable notifications** and allow them. The phone then shows a notification when the kitchen marks the order **Ready**, even if the page or the browser is closed. It shows the pickup number only.
+
+- **Android:** works in the browser, nothing to install.
+- **iPhone and iPad:** Apple allows this only from the Home Screen. In Safari, Chrome or Firefox the page shows two steps (**Share**, then **Add to Home Screen**). The customer then opens Sahtain from the Home Screen and taps **Enable notifications** there.
+- **Turning off:** once notifications are on, the page has a **Turn off notifications** button for that order.
+- **Blocked:** if the customer refused earlier, the page explains that notifications must be allowed again in the browser settings.
+- A phone on silent only vibrates, or stays quiet, depending on its settings.
+- Up to 5 phones can follow one order. If an order goes back to the kitchen and is marked Ready again, they are notified again. Undoing a **Picked up** does not notify again.
 
 ## Handing over a ready order
 
@@ -42,7 +64,7 @@ A ready order stays visible on the POS (Active tab), the kitchen display and the
 
 Tap an order in the **Orders** list (or on the POS) to open its details. The header shows the order number, the total and what is still due, the colour-coded status, the payment status, where it is for (table, or pager number for takeaway), and a progress bar from **Placed** to **Completed**. A **Draft** says it is awaiting payment, and a **Cancelled** order shows its reason.
 
-Below, cards show everything saved on the order: items (with extras, notes, guest seat, a status chip and an **Added later** chip), totals, payments (with cash tendered and change), order info, timestamps, and a **Timeline** you open when you need it. Empty values are hidden. If the order has a display currency, the totals also show the order-currency total and the exchange rate used.
+Below, cards show everything saved on the order: items (with the base price, extras, notes, guest seat, a status chip and an **Added later** chip), totals, payments (with cash tendered and change), order info, timestamps, and a **Timeline** you open when you need it. Empty values are hidden. If the order has a display currency, the totals also show the order-currency total and the exchange rate used.
 
 The buttons at the bottom depend on the status:
 

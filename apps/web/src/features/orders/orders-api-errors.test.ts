@@ -37,6 +37,7 @@ describe('orderFromVersionConflict', () => {
       tableId: null,
       customerName: null,
       pagerNumber: null,
+      publicToken: null,
       notes: null,
       version: 2,
       placedAt: null,

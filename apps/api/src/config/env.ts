@@ -63,6 +63,36 @@ const envSchema = z.object({
   PADDLE_PRICE_MENU: z.preprocess(emptyStringToUndefined, z.string().min(1).optional()),
   PADDLE_PRICE_RESTAURANT: z.preprocess(emptyStringToUndefined, z.string().min(1).optional()),
   PADDLE_PRICE_BUSINESS: z.preprocess(emptyStringToUndefined, z.string().min(1).optional()),
+  /** Error tracking. Off without a DSN; the rest is ignored then. */
+  SENTRY_DSN: optionalUrl,
+  SENTRY_ENVIRONMENT: z.preprocess(emptyStringToUndefined, z.string().default('development')),
+  SENTRY_RELEASE: z.preprocess(emptyStringToUndefined, z.string().optional()),
+  SENTRY_TRACES_SAMPLE_RATE: z.preprocess(
+    emptyStringToUndefined,
+    z.coerce.number().min(0).max(1).default(0),
+  ),
+  /** Web Push for "order ready". Off without keys; a key needs the other key and the subject. */
+  VAPID_PUBLIC_KEY: z.preprocess(
+    emptyStringToUndefined,
+    z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{87}$/, 'must be a VAPID public key (npx web-push generate-vapid-keys)')
+      .optional(),
+  ),
+  VAPID_PRIVATE_KEY: z.preprocess(
+    emptyStringToUndefined,
+    z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{43}$/, 'must be a VAPID private key (npx web-push generate-vapid-keys)')
+      .optional(),
+  ),
+  VAPID_SUBJECT: z.preprocess(
+    emptyStringToUndefined,
+    z
+      .string()
+      .regex(/^(mailto:|https:\/\/)\S+$/, 'must start with mailto: or https://')
+      .optional(),
+  ),
 }).superRefine((data, ctx) => {
   // Without an allow-list the API reflects any origin with credentials, which would let any
   // site read a refreshed access token. Only acceptable for local development and tests.
@@ -110,6 +140,16 @@ const envSchema = z.object({
       message: 'JWT_ADMIN_SECRET must differ from JWT_ACCESS_SECRET',
       path: ['JWT_ADMIN_SECRET'],
     });
+  }
+  const vapid = ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'] as const;
+  if ((data.VAPID_PUBLIC_KEY || data.VAPID_PRIVATE_KEY) && !vapid.every((key) => data[key])) {
+    for (const key of vapid.filter((name) => !data[name])) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `${key} is required when a VAPID key is set`,
+        path: [key],
+      });
+    }
   }
   if (data.STORAGE_DRIVER === 's3') {
     const required = [

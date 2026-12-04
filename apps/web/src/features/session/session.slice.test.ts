@@ -5,10 +5,12 @@ import type { MeResponse } from '@app/shared';
 import { branchPreferenceStorageKey, writeStoredBranchId } from './session-branch-preference.js';
 import { testMeEntitlements } from './test-me-entitlements.js';
 import {
+  clearAccountBlocked,
   clearSession,
   hydrateFromMe,
   sessionReducer,
   setAccessToken,
+  setAccountBlocked,
   setBootstrapDone,
   setCurrentBranchId,
 } from './session.slice.js';
@@ -95,7 +97,10 @@ describe('sessionReducer', () => {
     const twoBranches: MeResponse = {
       ...sampleMe,
       currentBranchId: null,
-      branches: [...sampleMe.branches, { id: picked, name: 'Second', slug: 'second', isActive: true }],
+      branches: [
+        ...sampleMe.branches,
+        { id: picked, name: 'Second', slug: 'second', isActive: true },
+      ],
     };
     let state = sessionReducer(undefined, setCurrentBranchId(picked));
     state = sessionReducer(state, hydrateFromMe(twoBranches));
@@ -115,5 +120,15 @@ describe('sessionReducer', () => {
     expect(state.accessToken).toBeNull();
     expect(state.user).toBeNull();
     expect(state.bootstrapDone).toBe(true);
+  });
+});
+
+describe('account blocked', () => {
+  it('survives clearSession (failed refresh) until dismissed or the user signs in again', () => {
+    let state = sessionReducer(undefined, setAccountBlocked('suspended'));
+    state = sessionReducer(state, clearSession());
+    expect(state.accountBlocked).toBe('suspended');
+    expect(sessionReducer(state, clearAccountBlocked()).accountBlocked).toBeNull();
+    expect(sessionReducer(state, hydrateFromMe(sampleMe)).accountBlocked).toBeNull();
   });
 });

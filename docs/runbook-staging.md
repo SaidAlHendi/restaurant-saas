@@ -38,8 +38,21 @@ losing the database passwords.
 | passwords and JWT secrets | `deploy.sh gen-secrets` |
 | `CLOUDFLARE_TUNNEL_TOKEN` | section 2 |
 | `S3_*` | Cloudflare R2 bucket for images, section 3 |
-| `CORS_ORIGINS`, `WEB_APP_URL`, `PUBLIC_SITE_URL` | already set to the `*-staging.getsahtain.com` names |
+| `CORS_ORIGINS`, `WEB_APP_URL`, `PUBLIC_SITE_URL`, `PUBLIC_BROWSER_API_URL` | already set to the `*-staging.getsahtain.com` names |
 | Paddle, Resend, social links | optional; billing stays off while `PADDLE_API_KEY` is empty |
+| `VAPID_*` | order ready notifications, below; push stays off while the keys are empty |
+
+### Order ready notifications (Web Push)
+
+Generate the key pair once, on any machine with Node, and put both halves in `staging.env`:
+
+```
+npx web-push generate-vapid-keys
+```
+
+`VAPID_SUBJECT` is `mailto:support@getsahtain.com` (that mailbox must receive mail). Keep the keys: new ones
+make existing subscriptions useless. Then `./infra/staging/deploy.sh update`. Phones need the site and API
+on HTTPS, which the tunnel gives.
 
 ## 2. Cloudflare Tunnel (dashboard)
 
@@ -136,13 +149,50 @@ Test it: restart Windows, wait five minutes, then open the `/v1/ready` address f
 Rolling back: `git checkout <older commit>` then `deploy.sh up`. Migrations are not reversed; keep them backward
 compatible for one release.
 
+## 8. Error tracking (Sentry)
+
+Off by default: with no DSN nothing is sent, in every app. Create Sentry projects first (one for the API and worker,
+one each for web and admin, or one shared project; every event carries an `app` tag or `job` tag, so both work).
+Copy each project's DSN from **Settings > Client Keys (DSN)**.
+
+| Where | Variable | Value |
+|---|---|---|
+| `infra/staging/staging.env` (API and worker) | `SENTRY_DSN` | the API project's DSN |
+| | `SENTRY_ENVIRONMENT` | `staging` (default in the compose file) |
+| | `SENTRY_RELEASE` | optional, for example the git sha |
+| | `SENTRY_TRACES_SAMPLE_RATE` | `0` (no performance data; raise to `0.1` later if wanted) |
+| Cloudflare build variables, web and admin | `VITE_SENTRY_DSN` | that app's DSN (public by design, safe in the browser bundle) |
+| | `VITE_SENTRY_ENVIRONMENT` | `staging` |
+| Cloudflare build **secret**, web and admin | `SENTRY_AUTH_TOKEN` | token with `project:releases` and `org:read` scopes; turns on source map upload |
+| Cloudflare build variables, web and admin | `SENTRY_ORG`, `SENTRY_PROJECT` | org slug and that app's project slug (needed with the token) |
+
+The API picks the variables up with `./deploy.sh up` (recreate `api` and `worker`). Web and admin read `VITE_*` at build
+time, so trigger a new build after changing them. Releases use the git sha (`WORKERS_CI_COMMIT_SHA` on Cloudflare);
+with `SENTRY_AUTH_TOKEN` set the build uploads source maps and deletes them from the output.
+
+**What is sent:** unexpected errors only. The API reports the final catch-all 500 branch (never 4xx, validation, auth or
+upload-size errors), failed outbox and push jobs, and unexpected socket handshake errors. Events carry the tags `orgId`,
+`branchId` and `route` (API), `job` (worker), `app` (browsers). Request bodies, cookies, query strings and the
+authorization header are removed, the user is only `{ id }`, and Session Replay is off.
+
+**Verify it:**
+1. API: log in to the admin app as a `super` admin, then `POST https://api-staging.getsahtain.com/v1/admin/debug/sentry-test`
+   with the admin bearer token (Postman: "Admin Sentry test"). It answers 500, and "Sentry test error ..." appears in the
+   API project within a minute, tagged `route`.
+2. Browser: open `https://admin-staging.getsahtain.com/debug/sentry` (no menu link; `super` admins only) and press
+   **Throw a frontend error**. The "Something went wrong" screen shows and the error appears in the admin project with
+   `app: admin`. The page's second button runs step 1 for you.
+
+**Turn it off:** empty `SENTRY_DSN` in `staging.env` and recreate `api` and `worker`; empty `VITE_SENTRY_DSN` (and remove
+`SENTRY_AUTH_TOKEN`) in Cloudflare and rebuild. Nothing else changes.
+
 ## Known limits
 
 - **Not production grade by design:** it is one laptop on home internet. If the laptop, power or internet fails,
   staging is down. Use the VPS for the pilot.
 - **No backups yet.** Nightly encrypted dumps to R2 and the restore test are the next piece of work. Until then the
   database lives only on the laptop. Do not keep anything irreplaceable in staging.
-- **No Sentry or uptime checks yet** (same follow-up).
+- **No uptime checks yet** (same follow-up). Error tracking is ready but off until you set a Sentry DSN (section 8).
 - **Rate limits see the tunnel, not the visitor.** The API has no `trust proxy`, so per-IP limits (login, public
   forms) share one bucket behind the tunnel. Fine for testing, to be fixed before real traffic.
 - **Paddle webhooks** need `https://api-staging.getsahtain.com/v1/billing/webhooks/paddle` added in the Paddle sandbox, and the sandbox

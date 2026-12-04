@@ -16,12 +16,14 @@
     "db:seed": "turbo run db:seed --filter=@app/api",
     "db:seed:demo": "turbo run db:seed:demo --filter=@app/api --",
     "db:seed:images": "turbo run db:seed:images --filter=@app/api --",
+    "e2e:report": "node scripts/e2e-report/run.mjs",
     "db:reset-test": "turbo run db:reset-test --filter=@app/api"
   },
   "devDependencies": {
     "@app/eslint-config": "workspace:*",
     "@app/prettier-config": "workspace:*",
     "@app/typescript-config": "workspace:*",
+    "playwright": "^1.65.1",
     "prettier": "^3.6.2",
     "turbo": "^2.5.5",
     "typescript": "catalog:"

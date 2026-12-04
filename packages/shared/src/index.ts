@@ -13,8 +13,11 @@ export {
   PLAN_FEATURE_SEED,
   isFeatureKey,
   isLimitKey,
+  MENU_LOOK_FEATURE,
 } from './billing/feature-keys.js';
 export type { FeatureKey, LimitKey } from './billing/feature-keys.js';
+export { SOON_FEATURE_KEYS, isFeatureSoon } from './billing/soon-features.js';
+export type { SoonFeatureKey } from './billing/soon-features.js';
 export { entitlementsSnapshotSchema, entitlementReasonSchema } from './billing/entitlements.js';
 export type { EntitlementsSnapshot, EntitlementReason } from './billing/entitlements.js';
 export {
@@ -77,11 +80,15 @@ export {
   patchOrgSettingsBodySchema,
   orgLogoUploadResponseSchema,
   orgLogoDeleteResponseSchema,
+  orgMenuCoverUploadResponseSchema,
+  orgMenuCoverDeleteResponseSchema,
 } from './org/settings.js';
 export type {
   OrgSettingsResponse,
   PatchOrgSettingsBody,
   OrgLogoUploadResponse,
+  OrgMenuCoverUploadResponse,
+  OrgMenuCoverDeleteResponse,
   OrgLogoDeleteResponse,
 } from './org/settings.js';
 
@@ -200,6 +207,35 @@ export {
   publicSitemapResponseSchema,
   publicMenuLocaleSchema,
 } from './public-menu/public-menu.js';
+export {
+  DEFAULT_MENU_THEME,
+  effectiveMenuTheme,
+  heroText,
+  isDefaultMenuTheme,
+  MENU_PRESET_BACKGROUND,
+  menuThemeVars,
+  resolveThemeBrand,
+  MENU_PRESET_VARS,
+  menuCoverUrlsSchema,
+  menuThemeLayoutSchema,
+  menuThemePresetSchema,
+  menuThemeSchema,
+} from './public-menu/menu-theme.js';
+export {
+  BRAND_COLOR_PATTERN,
+  BRAND_MIN_CONTRAST,
+  BRAND_TEXT_MIN_CONTRAST,
+  contrastRatio,
+  readableTextOn,
+  resolveBrandColor,
+} from './public-menu/brand-color.js';
+export type { ResolvedBrandColor } from './public-menu/brand-color.js';
+export type {
+  MenuCoverUrls,
+  MenuTheme,
+  MenuThemeLayout,
+  MenuThemePreset,
+} from './public-menu/menu-theme.js';
 export type {
   PublicMenuQuery,
   PublicMenuPayload,
@@ -273,9 +309,6 @@ export type {
   PatchModifierBody,
   ReorderModifiersBody,
 } from './catalog/modifier-group.js';
-
-export { cursorListQuerySchema, cursorListResponseSchema } from './catalog/pagination.js';
-export type { CursorListQuery } from './catalog/pagination.js';
 
 export {
   orderTypeSchema,
@@ -435,26 +468,33 @@ export {
   adminOrgListResponseSchema,
   adminOrgDetailSchema,
   adminOrgIdParamSchema,
-  adminOrgStatusChangeSchema,
+  adminOrgStatusInputSchema,
+  ADMIN_ORG_STATUS_TARGETS,
+  ADMIN_ORG_REASON_MIN,
+  ADMIN_ORG_REASON_MAX,
   adminOrgActivateSchema,
   adminOrgActivateResultSchema,
   ADMIN_GRANT_PLAN_KEYS,
   ADMIN_ORG_PAGE_SIZE_MAX,
   ADMIN_ORG_STATUSES,
+  ADMIN_ORG_HISTORY_LIMIT,
+  adminOrgBranchSchema,
+  adminOrgMemberSchema,
 } from './admin/orgs.js';
 export type {
+  AdminOrgBranch,
+  AdminOrgMember,
   AdminOrgStatus,
   AdminOrgListQuery,
   AdminOrgListItem,
   AdminOrgListResponse,
   AdminOrgDetail,
-  AdminOrgStatusChange,
+  AdminOrgStatusInput,
   AdminOrgActivateInput,
   AdminOrgActivateResult,
 } from './admin/orgs.js';
 
 export {
-  ADMIN_CURSOR_PAGE_SIZE,
   ADMIN_TRIAL_ENDING_DAYS,
   adminUserListQuerySchema,
   adminTenantUserSchema,
@@ -547,9 +587,34 @@ export {
   DEFAULT_PAGE_SIZE,
   PAGE_SIZE_MAX,
   pageMeta,
+  pagedListQuerySchema,
   pageQuerySchema,
   pageResponseSchema,
   pageWindow,
   slicePage,
 } from './page-pagination.js';
-export type { PageQuery } from './page-pagination.js';
+export type { PagedListQuery, PageQuery } from './page-pagination.js';
+
+export {
+  DATA_CHANGED_EVENT,
+  DATA_CHANGED_SCOPES,
+  DISPLAY_CHANGED_EVENT,
+  dataChangedPayloadSchema,
+  dataChangedScopeSchema,
+  type DataChangedPayload,
+  type DataChangedScope,
+} from './realtime/data-changed.js';
+export {
+  publicOrderPayloadSchema,
+  publicOrderStatusSchema,
+  publicOrderTokenSchema,
+  type PublicOrderPayload,
+  type PublicOrderStatus,
+} from './public-menu/public-order.js';
+export {
+  publicPushKeySchema,
+  publicPushSubscriptionSchema,
+  publicPushUnsubscribeSchema,
+  type PublicPushSubscription,
+  type PublicPushUnsubscribe,
+} from './public-menu/push-subscription.js';

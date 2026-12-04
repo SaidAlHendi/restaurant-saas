@@ -26,13 +26,15 @@ export const landingEn: LandingContent = {
   },
   hero: {
     wordmark: 'Sahtain',
-    h1: 'The restaurant system that speaks Arabic.',
-    statement: 'Write the order once. It reaches the kitchen instantly.',
-    body: 'A till, a kitchen display and an owner dashboard. Designed right to left first.',
+    h1: 'Serve more. Stress less.',
+    body: 'Orders arrive clearly, reach the kitchen instantly and stay in sync until the bill is closed.',
     cta: 'Start your free trial',
-    tabletTitle: 'From the till to the kitchen, without shouting.',
+    tabletTitle: 'A smoother shift, from front to back.',
     tabletBody:
-      'A point of sale, a kitchen display and an owner dashboard in one system, designed for Arabic first.',
+      'Every order is clear, timed and visible. Your team spends less time checking screens and more time looking after guests.',
+    lead: 'One calm command center for orders, tables, kitchen tickets and payments, built for the people who make service happen.',
+    points: ['One shared order view', 'Live kitchen status', 'Fast, flexible checkout'],
+    roomCaption: 'Made for hospitality, not spreadsheets.',
   },
   photos: {
     tablet: {
@@ -136,6 +138,8 @@ export const landingEn: LandingContent = {
   plans: {
     title: 'Four plans. Clear prices.',
     lead: 'Prices are in US dollars. The Restaurant and Business plans are charged per branch.',
+    recommendedLabel: 'Recommended',
+    soonLabel: 'Soon',
     items: [
       {
         key: 'free',
@@ -144,7 +148,6 @@ export const landingEn: LandingContent = {
         currency: 'USD',
         unit: '',
         highlight: false,
-        features: ['Up to 40 products', 'One staff member per branch'],
       },
       {
         key: 'menu',
@@ -153,7 +156,6 @@ export const landingEn: LandingContent = {
         currency: 'USD',
         unit: '/ month',
         highlight: false,
-        features: ['Arabic and English', 'Your logo, no “Powered by”', 'QR code for every table', 'Unlimited products'],
       },
       {
         key: 'restaurant',
@@ -162,7 +164,6 @@ export const landingEn: LandingContent = {
         currency: 'USD',
         unit: '/ branch / month',
         highlight: true,
-        features: ['Cashier and kitchen display', 'Daily reports', '10 staff per branch'],
       },
       {
         key: 'business',
@@ -171,8 +172,25 @@ export const landingEn: LandingContent = {
         currency: 'USD',
         unit: '/ branch / month',
         highlight: false,
-        features: ['Multiple branches', 'Advanced reports and export', 'Custom roles and API'],
       },
+    ],
+    rows: [
+      { key: 'limit.products', label: 'Products', values: { free: 'Up to 40', menu: 'Unlimited', restaurant: 'Unlimited', business: 'Unlimited' } },
+      { key: 'menu.multilang', label: 'Menu in Arabic and English' },
+      { key: 'menu.branding', label: 'Your logo, no “Powered by”, custom menu look' },
+      { key: 'menu.table_qr', label: 'QR code for every table' },
+      { key: 'pos.access', label: 'Cashier' },
+      { key: 'kds.access', label: 'Kitchen display' },
+      { key: 'ordering.pager', label: 'Order pager numbers' },
+      { key: 'reports.basic', label: 'Daily reports' },
+      { key: 'limit.users_per_branch', label: 'Staff per branch', values: { free: '1', menu: '1', restaurant: '10', business: '10' } },
+      { key: 'limit.devices_per_branch', label: 'Devices per branch', values: { restaurant: '4', business: '4' } },
+      { key: 'branches.multi', label: 'Multiple branches' },
+      { key: 'reports.advanced', label: 'Advanced reports' },
+      { key: 'reports.export', label: 'Report export' },
+      { key: 'roles.custom', label: 'Custom roles' },
+      { key: 'ordering.table_qr', label: 'Customers order from the table QR' },
+      { key: 'api.access', label: 'API access' },
     ],
   },
   faq: {
@@ -181,13 +199,60 @@ export const landingEn: LandingContent = {
     items: [
       {
         q: 'What is Sahtain?',
-        a: 'A restaurant system with a till, a kitchen display, a digital menu and an owner dashboard.',
+        a: 'A restaurant system with a till, a kitchen display, a digital menu and an owner dashboard, all in one place.',
       },
       {
         q: 'Do I need special hardware?',
         a: 'No. Sahtain runs in the browser on any tablet, computer or phone, and you do not need a dedicated till. You can start with a device you already own.',
       },
-      { q: 'Do you support more than one branch?', a: 'Yes, on the Business plan.' },
+      {
+        q: 'How does the free trial work?',
+        a: 'Request a free trial and we open your account. You get 14 days to set up your menu and take real orders before you choose a plan.',
+      },
+      {
+        q: 'How much does it cost?',
+        a: 'There are four plans: Free at $0, Menu at $12 a month, Restaurant at $39 per branch a month and Business at $79 per branch a month. Prices are in US dollars.',
+      },
+      {
+        q: 'Can I use Sahtain for free?',
+        a: 'Yes. The Free plan gives you a digital menu in Arabic and English with up to 40 products, and you can upgrade whenever your restaurant needs more.',
+      },
+      {
+        q: 'Do you support more than one branch?',
+        a: 'Multi-branch management is coming soon on the Business plan. Today each plan runs one branch.',
+      },
+      {
+        q: 'Is the menu available in Arabic and English?',
+        a: 'Yes. Every product and category can be written in both languages, and your guests switch language on the menu page.',
+      },
+      {
+        q: 'How do guests see my menu?',
+        a: 'Print a QR code for your restaurant or for each table. Guests scan it and your menu opens on their phone, with no app to install.',
+      },
+      {
+        q: 'How does the kitchen get the orders?',
+        a: 'When the cashier sends an order, it appears on the kitchen display straight away. The kitchen marks it preparing and ready, and the cashier sees each change live.',
+      },
+      {
+        q: 'Who on my team can use it, and what can they see?',
+        a: 'You can invite owners, managers, cashiers and kitchen staff. Each role only sees what it needs, and cashiers and kitchen staff can sign in with a PIN. Cancelling an order needs a manager’s approval.',
+      },
+      {
+        q: 'Can I print receipts?',
+        a: 'Yes. The cashier prints a receipt for each order, with the header and footer you set for your branch.',
+      },
+      {
+        q: 'Does it work without internet?',
+        a: 'Not yet. Sahtain needs a connection to take orders and keep the kitchen in sync. Working offline is on our list for a later release.',
+      },
+      {
+        q: 'Is my restaurant’s data private?',
+        a: 'Yes. Every restaurant’s data is kept separate from all others, and only the people you invite can open your account.',
+      },
+      {
+        q: 'Can I change my plan later?',
+        a: 'Yes. Change plan when your restaurant changes. Contact us and we will help you move up or down.',
+      },
       { q: 'How do I start?', a: 'Request a free trial and we will open your account.' },
     ],
   },

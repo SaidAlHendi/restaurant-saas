@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildCurvePath,
+  buildPlanTable,
   buildPlanViews,
+  servicesOfPlan,
   contactHref,
   curveProgress,
   formatPlanPrice,
@@ -98,6 +100,18 @@ describe('buildPlanViews', () => {
   it('adds a formatted price to every plan', () => {
     const views = buildPlanViews(getLandingContent('en').plans.items, 'en');
     expect(views.map((p) => p.price)).toEqual(['$0', '$12', '$39', '$79']);
+  });
+
+  it('builds the plan table from the seed and marks unbuilt services as soon, in both languages', () => {
+    for (const locale of ['en', 'ar'] as const) {
+      const table = buildPlanTable(getLandingContent(locale).plans.rows);
+      const soonCount = (plan: 'free' | 'menu' | 'restaurant' | 'business') =>
+        servicesOfPlan(table, plan).filter((s) => s.soon).length;
+      expect([soonCount('free'), soonCount('menu'), soonCount('restaurant'), soonCount('business')]).toEqual([
+        0, 0, 1, 7,
+      ]);
+      expect(servicesOfPlan(table, 'free')).toHaveLength(2);
+    }
   });
 });
 

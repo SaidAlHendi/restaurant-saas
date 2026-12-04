@@ -25,6 +25,13 @@
       "membershipNotActiveOrDisabled": "This member cannot be updated that way.",
       "fileTooLarge": "The file is too large.",
       "unsupportedImageType": "Choose a JPEG, PNG, or WebP image."
+    },
+    "pagination": {
+      "navigation": "Pagination",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}}",
+      "more": "More pages"
     }
   },
   "app": {
@@ -204,20 +211,15 @@
       "empty": "No orders match your filters.",
       "error": "Could not load orders.",
       "branchDateError": "Could not load the branch business date.",
-      "pagination": {
-        "navigation": "Pagination",
-        "previous": "Previous page",
-        "next": "Next page",
-        "page": "Page"
-      },
       "showingRecords": "Showing {{n}} records",
-      "loadMore": "Load more",
       "filters": {
         "status": "Status",
-        "type": "Type",
-        "payment": "Payment",
-        "period": "Period",
+        "type": "Order type",
+        "payment": "Payment method",
+        "period": "Date",
         "all": "All",
+        "counted": "Counted in sales",
+        "unpaid": "Unpaid",
         "periodToday": "Today",
         "periodYesterday": "Yesterday",
         "periodLast7": "Last 7 days",
@@ -232,6 +234,7 @@
         "customer": "Customer / table",
         "items": "Items",
         "total": "Total",
+        "due": "Due",
         "status": "Status",
         "payment": "Payment",
         "sortBy": "Sort by",
@@ -330,13 +333,20 @@
     }
   },
   "settings": {
+    "leaveDialog": {
+      "title": "Leave without saving?",
+      "description": "Your changes will be lost if you leave this page.",
+      "leave": "Leave",
+      "stay": "Keep editing"
+    },
     "unsavedChanges": "You have unsaved changes. Click \"Save changes\" for them to take effect.",
     "title": "Settings",
     "description": "Restaurant, branch and team configuration.",
     "tabs": {
       "restaurant": "Restaurant",
       "branch": "Branch",
-      "staff": "Staff & roles"
+      "staff": "Staff & roles",
+      "menuLook": "Menu look"
     },
     "restaurant": {
       "title": "Restaurant",
@@ -366,6 +376,10 @@
       "payBeforeSendHint": "On: an order goes to the kitchen only after it is paid. Off: it goes to the kitchen first and is paid later.",
       "acceptsCard": "Accept card payments",
       "acceptsCardHint": "Off: the cashier can only record cash payments.",
+      "dineIn": "Dine-in (tables)",
+      "dineInHint": "On: customers can eat at the branch and the cashier can assign orders to tables. Off: tables and QR codes are hidden.",
+      "takeaway": "Takeaway",
+      "takeawayHint": "On: the cashier can create takeaway orders. Off: takeaway is hidden everywhere. At least one of the two must stay on.",
       "pager": "Pickup numbers / pagers",
       "pagerHint": "On: the cashier can enter a pager number on each order. It shows on kitchen tickets and receipts, and on the customer \"Ready\" screen.",
       "pagerPlanHint": "Available on the Restaurant plan and above.",
@@ -438,6 +452,8 @@
       "searchPlaceholder": "Search by name or email",
       "allRoles": "All roles",
       "filterRole": "Filter by role",
+      "allBranchesFilter": "All branches",
+      "filterBranch": "Filter by branch",
       "actions": "Actions",
       "disable": "Disable",
       "enable": "Enable",
@@ -558,6 +574,71 @@
       "totalStepHint": "Used for the amount the customer pays.",
       "noRounding": "No rounding",
       "preview": "Example: an item saved at {{base}} shows as {{price}}. An order total of {{base}} is charged as {{total}}."
+    },
+    "menuLook": {
+      "title": "Menu look",
+      "description": "Choose how your public QR menu looks. The preview updates as you edit.",
+      "preset": "Colour style",
+      "layout": "Dish layout",
+      "heroSection": "Banner",
+      "heroEnabled": "Show a banner",
+      "heroEnabledHint": "A large headline at the top of the menu.",
+      "headlineEn": "Headline (English)",
+      "headlineAr": "Headline (Arabic)",
+      "sublineEn": "Subline (English)",
+      "sublineAr": "Subline (Arabic)",
+      "heroHeadlineRequired": "Add a headline in at least one language, or turn the banner off.",
+      "showSearch": "Search box",
+      "showSearchHint": "Guests can search dishes by name.",
+      "lockedMessage": "Your plan uses the default menu look. Upgrade to the {{plan}} plan or higher to choose colours, a banner, a cover photo and your brand colour. Your guests see the default look until then.",
+      "notInPlan": "The menu look is not part of your plan. Upgrade to change it.",
+      "brandColor": "Brand colour",
+      "brandColorHint": "Buttons, tags and the banner use this colour. Text on it is chosen automatically so it stays readable.",
+      "brandColorClear": "Use the style's colours",
+      "brandColorAdjusted": "Adjusted for readability",
+      "brandColorInvalid": "Enter a colour like #1f4a37.",
+      "cover": "Cover photo",
+      "coverHint": "Shown in an arch next to the headline. Use a portrait photo; it is cropped to 4:5.",
+      "coverChoose": "Upload cover photo",
+      "coverUploading": "Uploading…",
+      "coverRemove": "Remove cover photo",
+      "coverPreviewAlt": "Cover photo preview",
+      "coverTypeError": "Use a JPEG, PNG or WebP image.",
+      "coverTooSmall": "This image is too small. Use one at least 480 × 600 px.",
+      "coverNeedsHero": "The cover photo shows only while the banner is on.",
+      "showTicker": "Category ticker",
+      "showTickerHint": "A slowly moving band of your category names under the banner.",
+      "closingEn": "Closing line (English)",
+      "closingAr": "Closing line (Arabic)",
+      "closingHint": "A large line in the footer of the menu. Leave empty for none.",
+      "previewTitle": "Preview",
+      "previewLabel": "Preview of your public menu",
+      "previewLanguage": "Preview language",
+      "searchPlaceholder": "Search the menu",
+      "scopeNote": "This look applies to the menus of all your branches. Changes reach guests within a few minutes.",
+      "saved": "Menu look saved.",
+      "loadError": "Could not load the menu look.",
+      "presets": {
+        "classic": "Classic",
+        "forest": "Forest",
+        "espresso": "Espresso",
+        "midnight": "Midnight"
+      },
+      "layouts": {
+        "grid": "Photo grid",
+        "list": "List",
+        "compact": "Text only"
+      },
+      "sample": {
+        "category1": "Starters",
+        "category2": "Mains",
+        "category3": "Drinks",
+        "dish1": "Lentil soup",
+        "dish2": "Grilled chicken",
+        "dish3": "Beef burger",
+        "dish4": "Mint lemonade",
+        "description": "Fresh, made to order"
+      }
     }
   },
   "pos": {
@@ -589,7 +670,6 @@
       "searchPlaceholder": "Search by number, table or customer",
       "empty": "No orders match this view.",
       "error": "Could not load orders.",
-      "loadMore": "Load more",
       "todayOnly": "Today only",
       "olderHidden_one": "{{count}} older order hidden.",
       "olderHidden_other": "{{count}} older orders hidden.",
@@ -679,6 +759,9 @@
       "methodCard": "Card",
       "methodOther": "Other",
       "confirm": "Record payment",
+      "confirmPrint": "Pay + print",
+      "backspace": "Delete",
+      "clear": "Clear",
       "discard": "Discard order",
       "discardReason": "Customer left before paying"
     },
@@ -740,6 +823,7 @@
       "pinDigits": "PIN, {{count}} digits"
     },
     "print": {
+      "statusQr": "Scan to track your order",
       "receipt": "Receipt",
       "kitchen": "Kitchen ticket",
       "receiptTitle": "Receipt",
@@ -927,7 +1011,6 @@
       "searchClear": "Clear search",
       "allCategories": "All categories",
       "allActive": "All statuses",
-      "loadMore": "Load more",
       "sortBy": "Sort by",
       "deleteConfirm": "This product will be removed from the menu (soft delete).",
       "columns": {
@@ -1028,7 +1111,8 @@
       "emptyDescriptionReadOnly": "No tables yet. Ask a manager or the owner to add them.",
       "noBranchTitle": "Select a branch",
       "noBranchDescription": "Choose a branch from the toolbar above to manage its tables.",
-      "rotateQr": "Rotate QR"
+      "rotateQr": "Rotate QR",
+      "rotateQrSuccess": "QR code rotated. Reprint it for this table."
     },
     "qr": {
       "title": "QR codes",
@@ -1036,6 +1120,8 @@
       "download": "Download PNG",
       "print": "Print",
       "printTitle": "QR codes",
+      "copyLink": "Copy link",
+      "copied": "Copied",
       "back": "Back to QR codes",
       "tableQrUpsell": "Table QR codes appear when your plan includes table QR and you have active tables.",
       "tableQrUpsellReadOnly": "Table QR codes are not available yet. Ask a manager or the owner to add tables or check the plan.",
@@ -1141,6 +1227,7 @@
     "title": "Billing",
     "description": "Your plan, payment and invoices.",
     "loadError": "Could not load billing. Try again.",
+    "soon": "Soon",
     "plansTitle": "Plans",
     "checkoutDisabled": "Online payment is not set up yet. Contact support to change your plan.",
     "plans": {
@@ -1198,6 +1285,7 @@
       "roles.custom": "Custom roles",
       "ordering.table_qr": "Order from the table",
       "ordering.pager": "Pickup numbers and \"Ready\" screen",
+      "ordering.status_page": "Customer order status page (QR on receipts)",
       "api.access": "API access"
     },
     "limits": {
@@ -1206,6 +1294,8 @@
       "productsUnlimited": "Unlimited products",
       "usersPerBranch_one": "{{count}} staff member per branch",
       "usersPerBranch_other": "{{count}} staff per branch",
+      "devicesPerBranch_one": "{{count}} device per branch",
+      "devicesPerBranch_other": "Up to {{count}} devices per branch",
       "productsReached": "Your plan allows up to {{max}} products. Upgrade to add more.",
       "usersReached": "Your plan allows up to {{max}} staff per branch. Upgrade to add more.",
       "devicesReached": "Your plan allows up to {{max}} devices per branch. Upgrade to add more.",
@@ -1355,6 +1445,7 @@
     "noSeat": "No seat",
     "addedLater": "Added later",
     "each": "each",
+    "basePrice": "Base",
     "by": "By",
     "approvedBy": "Approved by",
     "reason": "Reason",
@@ -1446,5 +1537,15 @@
     },
     "actions": "Order actions",
     "pagerShort": "Pager"
+  },
+  "accountBlocked": {
+    "suspended": {
+      "title": "This account is suspended",
+      "body": "Access to this restaurant has been paused. Please contact support to get it back."
+    },
+    "cancelled": {
+      "title": "This account is cancelled",
+      "body": "This restaurant's account has been cancelled. Please contact support."
+    }
   }
 }

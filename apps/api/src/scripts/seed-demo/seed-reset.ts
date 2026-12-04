@@ -20,6 +20,44 @@ async function deleteLocalOrgStoragePrefix(env: Env, orgId: string): Promise<voi
   await fs.rm(orgDir, { recursive: true, force: true });
 }
 
+type Tx = Parameters<Parameters<ReturnType<typeof drizzle>['transaction']>[0]>[0];
+
+/**
+ * Deletes the org's rows from every table that has an `org_id` column. Instead of a hand-kept table
+ * order (it went stale whenever a table was added), it retries tables that are still referenced by
+ * another one (FK 23503) after the others are gone, each try inside a savepoint.
+ */
+async function deleteOrgRows(tx: Tx, orgId: string): Promise<void> {
+  const found = await tx.execute<{ table_name: string }>(sql`
+    SELECT table_name FROM information_schema.columns
+    WHERE table_schema = 'public' AND column_name = 'org_id' AND table_name <> 'organizations'
+  `);
+  let pending = found.rows.map((r) => r.table_name);
+  while (pending.length > 0) {
+    const blocked: string[] = [];
+    for (const table of pending) {
+      await tx.execute(sql`SAVEPOINT seed_reset_row`);
+      try {
+        await tx.execute(
+          sql`DELETE FROM public.${sql.identifier(table)} WHERE org_id = ${orgId}::uuid`,
+        );
+        await tx.execute(sql`RELEASE SAVEPOINT seed_reset_row`);
+      } catch (error) {
+        const code = (error as { cause?: { code?: string } }).cause?.code;
+        if (code !== '23503') throw error;
+        await tx.execute(sql`ROLLBACK TO SAVEPOINT seed_reset_row`);
+        blocked.push(table);
+      }
+    }
+    if (blocked.length === pending.length) {
+      throw new Error(
+        `Cannot delete org rows, circular or external references: ${blocked.join(', ')}`,
+      );
+    }
+    pending = blocked;
+  }
+}
+
 export async function resetSeedOrgs(env: Env): Promise<string[]> {
   const pool = new pg.Pool({ connectionString: env.DATABASE_MIGRATION_URL });
   const db = drizzle(pool);
@@ -46,21 +84,7 @@ export async function resetSeedOrgs(env: Env): Promise<string[]> {
       for (const orgId of removedOrgIds) {
         await tx.execute(sql`SELECT set_config('app.org_id', ${orgId}, true)`);
 
-        await tx.execute(sql`DELETE FROM payments WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM order_item_modifiers WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM order_items WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM order_events WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM orders WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM branch_counters WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM product_modifier_groups WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM modifiers WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM modifier_groups WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM products WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM categories WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM public."tables" WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM membership_branches WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM memberships WHERE org_id = ${orgId}::uuid`);
-        await tx.execute(sql`DELETE FROM branches WHERE org_id = ${orgId}::uuid`);
+        await deleteOrgRows(tx, orgId);
         await tx.execute(sql`DELETE FROM organizations WHERE id = ${orgId}::uuid`);
       }
 

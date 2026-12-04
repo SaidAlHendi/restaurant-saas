@@ -17,6 +17,8 @@
 9. Changelog: every PR to `dev` adds one line to `CHANGELOG.md` under `## Unreleased`, in the
    right Keep a Changelog group (Added, Changed, Fixed, Security). Write it for users, not
    developers. Skip pure refactors, CI and test-only changes.
+10. Postman: when you add, change or remove an API route, its query params or its request body,
+    update `postman-collection.json` in the same PR.
 
 # Where to look (paths only)
 - Current state / next step → `docs/roadmap.md` (`## Status`)
@@ -24,7 +26,7 @@
 - Backend, auth, RLS → `docs/backend-architecture.md` · DB → `docs/data-model.md`
 - API → `docs/api-conventions.md` · Frontend → `docs/frontend-architecture.md`
 - UI kit → `docs/ui-kit.md` · Env → `docs/env-explained.md` · Staging → `docs/runbook-staging.md`
-- Coding rules → `.cursor/rules/*.mdc` · Done gate: `pnpm lint && pnpm typecheck && pnpm test`
+- Coding rules → `docs/rules/*.md` · Done gate: `pnpm lint && pnpm typecheck && pnpm test`
 - Published docs (auth, roles/permissions, DB, plans) are the Mintlify .mdx files in
   `docs-site/` (`roles/`, `database/`, `subscriptions/`). Read the relevant page there
   instead of exploring code. Update the matching page in the same PR as the behavior change.

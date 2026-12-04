@@ -8,10 +8,7 @@ import {
 
 import { ValidationError } from '../../core/errors/app-errors';
 
-export function requireLocalizedText(
-  value: LocalizedText,
-  org: OrgLocaleContext,
-): LocalizedText {
+export function requireLocalizedText(value: LocalizedText, org: OrgLocaleContext): LocalizedText {
   try {
     return parseLocalizedText(value, org);
   } catch (err: unknown) {

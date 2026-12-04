@@ -20,7 +20,12 @@ import { PosMenuService } from './pos-menu.service';
 
 @Module({
   imports: [CoreModule, TenancyModule, forwardRef(() => BillingModule), PublicMenuModule],
-  controllers: [CategoriesController, ProductsController, ModifierGroupsController, PosMenuController],
+  controllers: [
+    CategoriesController,
+    ProductsController,
+    ModifierGroupsController,
+    PosMenuController,
+  ],
   providers: [
     CatalogRepository,
     CategoriesService,

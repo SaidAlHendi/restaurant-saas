@@ -1,9 +1,6 @@
 import type { LocalizedText, PosMenuPayload } from '@app/shared';
 
-import {
-  imageUrlsFromPrefix,
-  type ObjectStorage,
-} from '../../core/storage/object-storage';
+import { imageUrlsFromPrefix, type ObjectStorage } from '../../core/storage/object-storage';
 import type { categories, modifierGroups, modifiers, products } from '../../core/db/schema/catalog';
 
 type CategoryRow = typeof categories.$inferSelect;
@@ -24,7 +21,10 @@ function asLocalizedText(value: unknown): LocalizedText {
   return {};
 }
 
-export function logoUrlFromKey(storage: ObjectStorage, logoKey: string | null | undefined): string | null {
+export function logoUrlFromKey(
+  storage: ObjectStorage,
+  logoKey: string | null | undefined,
+): string | null {
   if (!logoKey) {
     return null;
   }

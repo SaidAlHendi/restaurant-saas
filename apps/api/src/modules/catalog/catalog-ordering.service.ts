@@ -46,11 +46,9 @@ export class CatalogOrderingService {
   ): Promise<OrderLineSnapshot> {
     const product = await this.repo.findProductById(tx, item.productId);
     if (!product || !product.isActive) {
-      throw new BusinessRuleError(
-        'ORDER_PRODUCT_UNAVAILABLE',
-        'Product is not available',
-        { productId: item.productId },
-      );
+      throw new BusinessRuleError('ORDER_PRODUCT_UNAVAILABLE', 'Product is not available', {
+        productId: item.productId,
+      });
     }
     const category = await this.repo.findCategoryById(tx, product.categoryId);
     if (
@@ -58,11 +56,9 @@ export class CatalogOrderingService {
       !category.isActive ||
       !(await this.repo.isProductShownInBranch(tx, product.id, branchId))
     ) {
-      throw new BusinessRuleError(
-        'ORDER_PRODUCT_UNAVAILABLE',
-        'Product is not available',
-        { productId: item.productId },
-      );
+      throw new BusinessRuleError('ORDER_PRODUCT_UNAVAILABLE', 'Product is not available', {
+        productId: item.productId,
+      });
     }
 
     const attachedGroups = await this.repo.listProductModifierGroups(tx, item.productId);
