@@ -4,6 +4,7 @@ import { AuthModule } from '../../core/auth/auth.module';
 import { AdminDbModule } from '../../core/db/admin-db.module';
 import { AdminAuthGuard } from './admin-auth.guard';
 import { AdminJwtService } from './admin-jwt.service';
+import { AdminDebugController } from './debug/admin-debug.controller';
 import { AdminAuthController } from './auth/admin-auth.controller';
 import { AdminAuthService } from './auth/admin-auth.service';
 import { AdminOverviewController } from './overview/admin-overview.controller';
@@ -30,6 +31,7 @@ import { WithAdminService } from './with-admin.service';
     AdminSubscriptionsController,
     AdminPlansController,
     AdminAuditController,
+    AdminDebugController,
   ],
   providers: [
     AdminJwtService,

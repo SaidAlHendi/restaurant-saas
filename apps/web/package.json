@@ -20,6 +20,7 @@
     "@fontsource-variable/cairo": "^5.3.0",
     "@hookform/resolvers": "^5.2.1",
     "@reduxjs/toolkit": "^2.8.2",
+    "@sentry/react": "^11.23.0",
     "i18next": "^25.3.2",
     "lucide-react": "^1.52.0",
     "qrcode": "1.5.4",
@@ -35,6 +36,7 @@
   "devDependencies": {
     "@app/eslint-config": "workspace:*",
     "@app/typescript-config": "workspace:*",
+    "@sentry/vite-plugin": "^11.23.0",
     "@tailwindcss/vite": "catalog:",
     "@testing-library/jest-dom": "^6.6.4",
     "@testing-library/react": "^16.3.0",

@@ -63,6 +63,14 @@ const envSchema = z.object({
   PADDLE_PRICE_MENU: z.preprocess(emptyStringToUndefined, z.string().min(1).optional()),
   PADDLE_PRICE_RESTAURANT: z.preprocess(emptyStringToUndefined, z.string().min(1).optional()),
   PADDLE_PRICE_BUSINESS: z.preprocess(emptyStringToUndefined, z.string().min(1).optional()),
+  /** Error tracking. Off without a DSN; the rest is ignored then. */
+  SENTRY_DSN: optionalUrl,
+  SENTRY_ENVIRONMENT: z.preprocess(emptyStringToUndefined, z.string().default('development')),
+  SENTRY_RELEASE: z.preprocess(emptyStringToUndefined, z.string().optional()),
+  SENTRY_TRACES_SAMPLE_RATE: z.preprocess(
+    emptyStringToUndefined,
+    z.coerce.number().min(0).max(1).default(0),
+  ),
   /** Web Push for "order ready". Off without keys; a key needs the other key and the subject. */
   VAPID_PUBLIC_KEY: z.preprocess(
     emptyStringToUndefined,

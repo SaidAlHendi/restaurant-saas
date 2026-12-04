@@ -1780,6 +1780,21 @@
           }
         },
         {
+          "name": "Admin Sentry test (throws on purpose)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/admin/debug/sentry-test",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "admin", "debug", "sentry-test"]
+            },
+            "description": "Always answers 500 INTERNAL_ERROR and sends the error to Sentry when SENTRY_DSN is set. Guards: AdminAuthGuard, RequireAdminRole('super')."
+          }
+        },
+        {
           "name": "Admin overview",
           "request": {
             "method": "GET",
