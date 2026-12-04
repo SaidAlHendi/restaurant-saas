@@ -34,6 +34,17 @@ describe('HttpExceptionFilter and Sentry', () => {
     expect(Sentry.captureException).toHaveBeenCalledWith(error);
   });
 
+  it('reports a plain Error without a status', () => {
+    run(new Error('no status'));
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report a plain Error with a 4xx status (malformed JSON body)', () => {
+    const { status } = run(Object.assign(new SyntaxError('Unexpected token'), { status: 400 }));
+    expect(status).toHaveBeenCalledWith(500);
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
   it('reports an HttpException with a 5xx status', () => {
     run(new InternalServerErrorException());
     expect(Sentry.captureException).toHaveBeenCalledTimes(1);

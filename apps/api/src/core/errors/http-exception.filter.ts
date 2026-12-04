@@ -84,6 +84,15 @@ function detailsFromHttpBody(body: string | object): Record<string, unknown> {
   return { ...(body as Record<string, unknown>) };
 }
 
+function isClientErrorStatus(exception: unknown): boolean {
+  if (typeof exception !== 'object' || exception === null) {
+    return false;
+  }
+  return [Reflect.get(exception, 'status'), Reflect.get(exception, 'statusCode')].some(
+    (value) => typeof value === 'number' && value >= 400 && value <= 499,
+  );
+}
+
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
@@ -175,7 +184,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
       exception instanceof Error ? exception.stack : undefined,
     );
 
-    Sentry.captureException(exception);
+    // A plain error carrying a 4xx status (for example a malformed JSON body from body-parser)
+    // is the client's mistake, not ours: answer 500 as before but do not report it.
+    if (!isClientErrorStatus(exception)) {
+      Sentry.captureException(exception);
+    }
 
     const exposeCause =
       process.env['NODE_ENV'] === 'development' || process.env['NODE_ENV'] === 'test';
