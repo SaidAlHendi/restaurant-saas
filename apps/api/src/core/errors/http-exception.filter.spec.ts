@@ -39,9 +39,22 @@ describe('HttpExceptionFilter and Sentry', () => {
     expect(Sentry.captureException).toHaveBeenCalledTimes(1);
   });
 
-  it('does not report a plain Error with a 4xx status (malformed JSON body)', () => {
-    const { status } = run(Object.assign(new SyntaxError('Unexpected token'), { status: 400 }));
-    expect(status).toHaveBeenCalledWith(500);
+  it('answers 400 and does not report a malformed JSON body error', () => {
+    const { status, json } = run(Object.assign(new SyntaxError('Unexpected token'), { status: 400 }));
+    expect(status).toHaveBeenCalledWith(400);
+    expect(json).toHaveBeenCalledWith({
+      error: {
+        code: 'INVALID_REQUEST',
+        message: 'The request could not be processed',
+        details: {},
+      },
+    });
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it('keeps the status of another plain 4xx error (statusCode field)', () => {
+    const { status } = run(Object.assign(new Error('unsupported charset'), { statusCode: 415 }));
+    expect(status).toHaveBeenCalledWith(415);
     expect(Sentry.captureException).not.toHaveBeenCalled();
   });
 

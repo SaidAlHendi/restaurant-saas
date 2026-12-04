@@ -84,13 +84,17 @@ function detailsFromHttpBody(body: string | object): Record<string, unknown> {
   return { ...(body as Record<string, unknown>) };
 }
 
-function isClientErrorStatus(exception: unknown): boolean {
+/** The 4xx status a plain error carries (for example body-parser's malformed JSON), if any. */
+function clientErrorStatus(exception: unknown): number | null {
   if (typeof exception !== 'object' || exception === null) {
-    return false;
+    return null;
   }
-  return [Reflect.get(exception, 'status'), Reflect.get(exception, 'statusCode')].some(
-    (value) => typeof value === 'number' && value >= 400 && value <= 499,
-  );
+  for (const value of [Reflect.get(exception, 'status'), Reflect.get(exception, 'statusCode')]) {
+    if (typeof value === 'number' && value >= 400 && value <= 499) {
+      return value;
+    }
+  }
+  return null;
 }
 
 @Catch()
@@ -178,17 +182,27 @@ export class HttpExceptionFilter implements ExceptionFilter {
       return;
     }
 
+    // A plain error carrying a 4xx status (for example a malformed JSON body from body-parser) is
+    // the client's mistake: answer with that status, and do not log it as an error or report it.
+    const clientStatus = clientErrorStatus(exception);
+    if (clientStatus !== null) {
+      response.status(clientStatus).json({
+        error: {
+          code: 'INVALID_REQUEST',
+          message: 'The request could not be processed',
+          details: {},
+        },
+      });
+      return;
+    }
+
     // Unexpected error (the response below hides the cause), so log it, otherwise it is invisible in production.
     this.logger.error(
       exception instanceof Error ? `${exception.name}: ${exception.message}` : String(exception),
       exception instanceof Error ? exception.stack : undefined,
     );
 
-    // A plain error carrying a 4xx status (for example a malformed JSON body from body-parser)
-    // is the client's mistake, not ours: answer 500 as before but do not report it.
-    if (!isClientErrorStatus(exception)) {
-      Sentry.captureException(exception);
-    }
+    Sentry.captureException(exception);
 
     const exposeCause =
       process.env['NODE_ENV'] === 'development' || process.env['NODE_ENV'] === 'test';
