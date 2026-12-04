@@ -10,6 +10,7 @@ import type { Request } from 'express';
 import { JwtAccessService } from './jwt.service';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { REQUEST_CONTEXT_KEY } from '../context/request-context';
+import { tagRequestScope } from '../observability/sentry';
 import { AuthContextService } from '../../modules/identity/auth-context.service';
 
 @Injectable()
@@ -52,6 +53,11 @@ export class AuthGuard implements CanActivate {
 
     const ctx = await this.authContext.buildFromAccessToken(payload, branchId);
     (request as Request & { [REQUEST_CONTEXT_KEY]: typeof ctx })[REQUEST_CONTEXT_KEY] = ctx;
+    tagRequestScope({
+      orgId: ctx.orgId,
+      branchId: ctx.currentBranchId,
+      route: `${request.method} ${(request.route as { path?: string } | undefined)?.path ?? request.path}`,
+    });
     return true;
   }
 }

@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { WORKER_DRIZZLE, type WorkerDrizzleDb, type WorkerDrizzleTx } from '../db/worker-db.module';
 
+import { captureJobError } from '../observability/sentry';
 import { shouldMarkOutboxDead } from './outbox-backoff';
 import { EVENT_PUBLISHER, type EventPublisher, type OutboxEventRow } from './event-publisher';
 import { OutboxRepository, type OutboxLane } from './outbox.repository';
@@ -52,6 +53,14 @@ export class OutboxPublisherService {
           this.logger.error(
             { outboxId: outcome.outboxId, err: outcome.message },
             'outbox event marked dead',
+          );
+          captureJobError(
+            new Error(`outbox event marked dead: ${outcome.message}`),
+            'outbox-publisher',
+            {
+              outboxId: outcome.outboxId,
+              lane,
+            },
           );
         } else {
           this.logger.warn(

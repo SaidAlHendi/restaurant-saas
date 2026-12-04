@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
 
 import { App } from '../App.js';
+import { RouteErrorFallback } from './RouteErrorFallback.js';
 import { GuestLayout } from '../areas/auth/GuestLayout.js';
 import { LandingRedirect } from '../features/session/LandingRedirect.js';
 import { RequireAuth } from '../features/session/RequireAuth.js';
@@ -31,6 +32,7 @@ export const appRoutes: RouteObject[] = [
   {
     path: '/',
     element: <App />,
+    errorElement: <RouteErrorFallback />,
     children: [
       { index: true, element: <LandingRedirect /> },
       {

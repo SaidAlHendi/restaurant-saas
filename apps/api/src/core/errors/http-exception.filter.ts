@@ -11,6 +11,7 @@ import { MulterError } from 'multer';
 import { ZodValidationException } from 'nestjs-zod';
 import { ZodError } from 'zod';
 
+import { Sentry } from '../observability/sentry';
 import { AppError } from './app-errors';
 
 type AppErrorShape = {
@@ -93,6 +94,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     const appError = asAppError(exception);
     if (appError) {
+      if (appError.statusCode >= 500) {
+        Sentry.captureException(exception);
+      }
       response.status(appError.statusCode).json({
         error: {
           code: appError.code,
@@ -139,6 +143,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
         });
         return;
       }
+      if (status >= 500) {
+        Sentry.captureException(exception);
+      }
       const body = exception.getResponse();
       response.status(status).json({
         error: {
@@ -167,6 +174,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       exception instanceof Error ? `${exception.name}: ${exception.message}` : String(exception),
       exception instanceof Error ? exception.stack : undefined,
     );
+
+    Sentry.captureException(exception);
 
     const exposeCause =
       process.env['NODE_ENV'] === 'development' || process.env['NODE_ENV'] === 'test';

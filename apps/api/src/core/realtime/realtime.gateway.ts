@@ -7,12 +7,15 @@ import type { Server, Socket } from 'socket.io';
 import { ENV, type Env } from '../../config/config.module';
 import { JwtAccessService } from '../auth/jwt.service';
 import { ForbiddenError, UnauthorizedError, ValidationError } from '../errors/app-errors';
+import { captureJobError } from '../observability/sentry';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module';
 import { AuthContextService } from '../../modules/identity/auth-context.service';
 
 import { branchRoom, displayRoom, orgRoom, userRoom } from './realtime-rooms';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const JWT_ERROR_NAMES = new Set(['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError']);
 
 function authField(auth: unknown, key: string): unknown {
   if (typeof auth !== 'object' || auth === null) {
@@ -140,6 +143,10 @@ export class RealtimeGateway implements OnGatewayInit {
       { err: err instanceof Error ? err.message : String(err) },
       'socket auth failed',
     );
+    // A bad or expired token is routine; anything else (database down, a bug) is not.
+    if (!(err instanceof Error && JWT_ERROR_NAMES.has(err.name))) {
+      captureJobError(err, 'realtime-gateway');
+    }
     return new Error('UNAUTHORIZED');
   }
 }

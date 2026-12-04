@@ -28,6 +28,18 @@
       "dependsOn": [
         "^build"
       ],
+      "env": [
+        "VITE_SENTRY_DSN",
+        "VITE_SENTRY_ENVIRONMENT",
+        "SENTRY_RELEASE",
+        "WORKERS_CI_COMMIT_SHA",
+        "CF_PAGES_COMMIT_SHA"
+      ],
+      "passThroughEnv": [
+        "SENTRY_AUTH_TOKEN",
+        "SENTRY_ORG",
+        "SENTRY_PROJECT"
+      ],
       "outputs": [
         "dist/**",
         "build/**"

@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 
 import { ENV, type Env } from '../config/config.module';
+import { captureJobError } from '../core/observability/sentry';
 import { OutboxPublisherService } from '../core/outbox/outbox-publisher.service';
 import { PushSenderService } from '../core/push/push-sender.service';
 import { PushRepository } from '../core/push/push.repository';
@@ -59,6 +60,7 @@ export class PushSenderJob implements OnModuleInit, OnModuleDestroy {
       }
     } catch (err: unknown) {
       this.logger.error({ err: errorMessage(err) }, 'push sender tick failed');
+      captureJobError(err, 'push-sender');
     }
   }
 
