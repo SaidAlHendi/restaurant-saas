@@ -22,7 +22,7 @@ export function createReadyChime(): { unlock: () => Promise<boolean>; play: () =
         const oscillator = context.createOscillator();
         const gain = context.createGain();
         oscillator.frequency.value = frequency;
-        gain.gain.setValueAtTime(0.4, at);
+        gain.gain.setValueAtTime(0.9, at);
         gain.gain.exponentialRampToValueAtTime(0.001, at + 0.2);
         oscillator.connect(gain).connect(context.destination);
         oscillator.start(at);
