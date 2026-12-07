@@ -19,6 +19,8 @@ export type OrderStatusCopy = {
     iosTitle: string;
     iosSteps: readonly [string, string];
     iosAfter: string;
+    disable: string;
+    disableError: string;
   };
   enableSound: string;
   soundOn: string;
@@ -52,9 +54,11 @@ export const ORDER_STATUS_COPY: Record<LandingLocale, OrderStatusCopy> = {
         'Notifications are blocked. To turn them on, allow notifications for this site in your browser settings, then come back to this page.',
       error: 'Could not turn on notifications. Please try again.',
       iosTitle: 'Get a notification on your iPhone',
-      iosSteps: ['Tap the Share button in Safari.', 'Choose “Add to Home Screen”.'],
+      iosSteps: ['Tap the Share button, in Safari or in your browser’s menu.', 'Choose “Add to Home Screen”.'],
       iosAfter:
-        'Then open Sahtain from your Home Screen and tap “Enable notifications” there. This has to be done in that app, not here in Safari.',
+        'Then open Sahtain from your Home Screen and tap “Enable notifications” there. This has to be done in that app, not here in the browser.',
+      disable: 'Turn off notifications',
+      disableError: 'Could not turn off notifications. Please try again.',
     },
     enableSound: 'Enable sound',
     soundOn: 'Sound is on',
@@ -86,9 +90,11 @@ export const ORDER_STATUS_COPY: Record<LandingLocale, OrderStatusCopy> = {
         'الإشعارات محظورة. لتفعيلها، اسمح بالإشعارات لهذا الموقع من إعدادات المتصفح ثم عد إلى هذه الصفحة.',
       error: 'تعذّر تفعيل الإشعارات. حاول مرة أخرى.',
       iosTitle: 'احصل على إشعار على الآيفون',
-      iosSteps: ['اضغط على زر المشاركة في Safari.', 'اختر «إضافة إلى الشاشة الرئيسية».'],
+      iosSteps: ['اضغط على زر المشاركة، في Safari أو في قائمة متصفحك.', 'اختر «إضافة إلى الشاشة الرئيسية».'],
       iosAfter:
-        'بعدها افتح «Sahtain» من الشاشة الرئيسية واضغط على «تفعيل الإشعارات» هناك. يجب أن يتم ذلك داخل ذلك التطبيق وليس هنا في Safari.',
+        'بعدها افتح «Sahtain» من الشاشة الرئيسية واضغط على «تفعيل الإشعارات» هناك. يجب أن يتم ذلك داخل ذلك التطبيق وليس هنا في المتصفح.',
+      disable: 'إيقاف الإشعارات',
+      disableError: 'تعذّر إيقاف الإشعارات. حاول مرة أخرى.',
     },
     enableSound: 'تفعيل الصوت',
     soundOn: 'الصوت مفعّل',

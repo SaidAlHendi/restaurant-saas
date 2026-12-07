@@ -5,7 +5,7 @@ All notable user-facing changes to Sahtain. Format follows [Keep a Changelog](ht
 ## Unreleased
 
 ### Added
-- Customers can turn on a phone notification on the order status page and are told when their order is ready, even with the browser closed. On iPhone, the page first has to be added to the Home Screen, and it shows how. Included in all paid plans.
+- Customers can turn on a phone notification on the order status page and are told when their order is ready, even with the browser closed. On iPhone, the page first has to be added to the Home Screen, and it shows how, also in Chrome and Firefox. The customer can turn the notification off again. Included in all paid plans.
 - Customers can scan the QR code on their receipt to follow their order live (Received, Preparing, Ready, Picked up) with the pickup number, in Arabic or English, with sound and vibration when it is ready. The link stops working a day after the order is finished. Included in all paid plans.
 
 ### Changed

@@ -53,5 +53,7 @@ export function useOrderStatusPage(data: OrderStatusLoaderData, locale: LandingL
     onEnableSound: alerts.enableSound,
     pushState: push.state,
     onEnablePush: push.enable,
+    onDisablePush: push.disable,
+    pushDisableFailed: push.disableFailed,
   };
 }

@@ -19,6 +19,8 @@ export function OrderStatusView({
   onEnableSound,
   pushState,
   onEnablePush,
+  onDisablePush,
+  pushDisableFailed,
 }: OrderStatusViewProps) {
   const ready = order?.ready === true;
   return (
@@ -78,7 +80,13 @@ export function OrderStatusView({
               </Button>
             ) : null}
 
-            <PushNotifications copy={copy.push} state={pushState} onEnable={onEnablePush} />
+            <PushNotifications
+              copy={copy.push}
+              state={pushState}
+              onEnable={onEnablePush}
+              onDisable={onDisablePush}
+              disableFailed={pushDisableFailed}
+            />
 
             <section className="text-start">
               <h2 className="mb-2 text-sm font-semibold">{copy.items}</h2>

@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import { computeLineTotalMinor, computeOrderTotals, computePaymentStatus } from '@app/shared';
 import type { LocalizedText, OrderStatus } from '@app/shared';
 
@@ -78,6 +80,7 @@ export type PlannedOrder = {
     paymentStatus: ReturnType<typeof computePaymentStatus>;
     tableId: string | null;
     customerName: string | null;
+    publicToken: string | null;
     notes: string | null;
     subtotalMinor: number;
     discountMinor: number;
@@ -663,6 +666,11 @@ export function generateBranchOrders(
           paymentStatus,
           tableId,
           customerName: orderRng() < 0.2 ? 'Walk-in' : null,
+          // Only an order still in progress has a status page worth scanning.
+          publicToken:
+            status === 'completed' || status === 'cancelled'
+              ? null
+              : randomBytes(16).toString('base64url'),
           notes: null,
           subtotalMinor: totals.subtotalMinor,
           discountMinor: totals.discountMinor,

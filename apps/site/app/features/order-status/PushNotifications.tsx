@@ -7,10 +7,14 @@ export function PushNotifications({
   copy,
   state,
   onEnable,
+  onDisable,
+  disableFailed = false,
 }: {
   copy: OrderStatusCopy['push'];
   state: PushState;
   onEnable: () => void;
+  onDisable?: () => void;
+  disableFailed?: boolean;
 }) {
   return (
     <div data-slot="enable-notifications" hidden={state === 'hidden'}>
@@ -27,9 +31,21 @@ export function PushNotifications({
         </div>
       ) : null}
       {state === 'enabled' ? (
-        <p role="status" className="text-sm font-semibold">
-          {copy.enabled}
-        </p>
+        <div className="flex flex-col items-center gap-1">
+          <p role="status" className="text-sm font-semibold">
+            {copy.enabled}
+          </p>
+          {onDisable ? (
+            <Button size="sm" variant="ghost" className="text-current" onClick={onDisable}>
+              {copy.disable}
+            </Button>
+          ) : null}
+          {disableFailed ? (
+            <p role="alert" className="text-sm">
+              {copy.disableError}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       {state === 'blocked' ? <p className="text-sm">{copy.blocked}</p> : null}
       {state === 'iosInstall' ? (
